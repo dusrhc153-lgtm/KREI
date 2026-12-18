@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-18T13:15+09:00",
+ "fetched_at": "2026-12-18T14:39+09:00",
  "source": "구글 뉴스",
  "items": {
   "apple": [
@@ -26,6 +26,14 @@
     "n": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE5aVXVLakJIZVRvZXBKVHFNNmt4eVQ5ZWhKQkRHOTlhUDU0R1lxaWV0VDQxWThBT2VmSXh0eXRRTmxPbEtzcWh3LVFBR3hEanU5?oc=5",
     "s": "뉴스미터",
     "at": "2026-12-17T16:40+09:00"
+   },
+   {
+    "t": "전국 사과 62.7% 생산하는 경북, 국가 사과연구기관은 ‘0곳’",
+    "d": "",
+    "u": "https://www.yjinews.com/news/articleView.html?idxno=93932",
+    "n": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE41Y2NkNW1oZWx6Q3BmWnFyNFZUUVk4TTJzQmxOemRDTHkya0I5SU5uaENYZ0QwdlhxQjk0S0kwUXExcmRWRWwzSTNEcGh0Qjg2ZzBva3NxNGhvajhVZ0I5MExyaTdpbUNv?oc=5",
+    "s": "영주시민신문",
+    "at": "2026-12-17T16:37+09:00"
    },
    {
     "t": "\"사과 주산지 북상했는데 연구기관은 옛 산지에 그대로\"…영주시의회, 사과연구센터 이전 촉구",
@@ -90,14 +98,6 @@
     "n": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5YYmxWekw3Z1RSNTFrZzhIaWIzODdtaUxfbmJSYlBHdTZKSzAxX2pxZUxhRFFBcWZNT3I5dFhJSzk0WXFJUUZTR3FmZnZEa1FpajNBX1BMVEFfUEVQeHpmQlV2aw?oc=5",
     "s": "MHN스포츠",
     "at": "2026-12-15T14:43+09:00"
-   },
-   {
-    "t": "가격하락에 수입압박… 수확 늘어도 웃지 못하는 경북 사과농가",
-    "d": "",
-    "u": "https://www.hidomin.com/news/articleView.html?idxno=733822",
-    "n": "https://news.google.com/rss/articles/CBMiakFVX3lxTFA0Xy1Wb2pNekZpQU4zQ1NIZzJxeWtfd3RpTnFWa3ZiaERZQWhVQ0FpbjVSc3h1YjlIRnM3RTRfSld6emhBcWV5YXB4RHhZR0ljNXNaZ0hWaUhZcHluUnZ1U3BKMkJjX25Qa0E?oc=5",
-    "s": "경북도민일보",
-    "at": "2026-12-14T20:13+09:00"
    }
   ],
   "pear": [
@@ -176,12 +176,28 @@
   ],
   "grape": [
    {
+    "t": "정밀 살포 투자 확대에 글로벌 포도원용 분무기 시장 2035년까지 성장 전망 - 뉴스 및 통계",
+    "d": "",
+    "u": "https://www.indexbox.io/ko/blog/vineyard-sprayers-market-advances-toward-2035-as-precision-crop-protection-supports-demand/",
+    "n": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPM3hUd3RJRFRfYU5kdS03R3dyWEF1TEU4cXNXY0RudXBvWUpUcC0tS2UzUGNZQi1uZ1lMY0YwZFRRUlJjaFMzaGFmRi1Oc0xPX3k3RHQyZHBDMzJ1TnAzcG5KOEktLThCU0ZjYlRWM2VxUTFEM2dXQ08xaURiTWVzaWZNcjRkX1RodU9hcGxWbVdOM2VfanFOa21xal9HN1Nhd1IzZTVMZnBlcldDdThMY2VDOWNYRU9hMUxwOWROdW4?oc=5",
+    "s": "IndexBox",
+    "at": "2026-12-18T13:56+09:00"
+   },
+   {
     "t": "한국산 포도 페루 수출절차 5단계로 진전…기후변화·스마트농업 협력 확대",
     "d": "",
     "u": "https://www.newspim.com/news/view/20261218000421",
     "n": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE95Vjd0a05ObW53OFNpS283bU1IZUNldUFzLXBhakFELTlWU196VERjQlpoWkJqNDcwNm9WR1B5Q0Jad3FYQ2I0LUJOandkWFZoMVlKMGRMTV9TUzdK?oc=5",
     "s": "뉴스핌",
     "at": "2026-12-18T11:00+09:00"
+   },
+   {
+    "t": "K-푸드 수풀 신기록... 라면·포도 수출 급증, 전체 증가율은 6.1%",
+    "d": "",
+    "u": "https://www.newskr.kr/news/articleView.html?idxno=109024",
+    "n": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFByOW1TS21XNXpxanBMZXhCNTI4c25fOEtLd3BuRDdFS19PRHpKc2JGX0pUalgxazRrcG5HdzdRazFSeEFucDBXdm5QWngtTng3eEM4VlVVMmFzZlB5bkZWZHhvU1VZdDjSAWpBVV95cUxQZGQyb0NET21CX2s3YXZocTBNMDYwM1BSSEZTWV9PNEd0dWVZS09YZEZUVEI4UUc4cWh2Q2VwN1I0V2lSbzlDQmJSS1hTakYtQmhPci1DZjJjUVZmVHBsRWkycHJKamV6dWFB?oc=5",
+    "s": "센트럴경제",
+    "at": "2026-12-18T10:33+09:00"
    },
    {
     "t": "국민권익위, 김천 농업인 간담회 개최… 샤인머스캣 가격 하락 등 고충 청취",
@@ -216,6 +232,14 @@
     "at": "2026-12-17T09:20+09:00"
    },
    {
+    "t": "[AI서머리] 창업진흥원, 초격차 이노웨이브 리그 개최‧포도테라퓨틱스, 셀트리온과 연구용역 계약",
+    "d": "",
+    "u": "https://startuprecipe.co.kr/archives/5845083",
+    "n": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFBIcnRnTnRiWTN1YjM3NGs0Mm5kbkVEXy1jdzlVcFJEMURnLVRNYm5FUVpFWXZzZmgxQUU0dTFlT2tLNGxLMkQxMUV6eTA1aWt5MlR4bHNQaw?oc=5",
+    "s": "스타트업레시피",
+    "at": "2026-12-16T10:42+09:00"
+   },
+   {
     "t": "당진시포도연구회, 재배 기술 넘어 수출 경쟁력 강화 모색",
     "d": "",
     "u": "https://www.idjnews.kr/news/articleView.html?idxno=304649",
@@ -246,30 +270,6 @@
     "n": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBPNmhQb3J5TUNZVURsVGJKNXNqWHNYUl92c3M3VFFTQlZSMERnQ0hteEV0S19BZ3U2dzBGclJiUmE3blhVNDZJdmVPV2hoM2ZfeG1RdFQyU05vNE9wdzJDaFJTMW9HM28?oc=5",
     "s": "연합뉴스TV",
     "at": "2026-12-14T05:50+09:00"
-   },
-   {
-    "t": "[기고] 포도 수출, 이제 ‘품종’으로 경쟁할 때",
-    "d": "",
-    "u": "https://www.asiatoday.co.kr/kn/view.php?key=20261210010002952",
-    "n": "https://news.google.com/rss/articles/CBMibkFVX3lxTE0wX1BSMmx5YkhieHBrVmUwMDJJRnBVOHdueEVNYkRQV0tFMlJVaEdDNmo3OE5lMlRDNng5T3RQU3hILWJvMUpfYzgzNjVaY2FUWWhwSnQ0QldiZFgzM2wxakEyS3l6RWZteTYtU0JB?oc=5",
-    "s": "아시아투데이",
-    "at": "2026-12-10T16:38+09:00"
-   },
-   {
-    "t": "수출 1억달러 K-포도 '승부수'…'코코볼' 내년 10배 확대",
-    "d": "",
-    "u": "https://www.newstomato.com/ReadNews.aspx?no=1323566",
-    "n": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE51VC13VlRzckw5Qm5LTW0wTEIwMUV2MzRYbnlSdFJoLWxuOVZiOEVzaWh0SmFpV0NaTGtzRTYxaTRoSThsbGdMM2xkaEY2NmxJdWJvYWpzdXc3dVN0MDlYQg?oc=5",
-    "s": "뉴스토마토",
-    "at": "2026-12-09T17:00+09:00"
-   },
-   {
-    "t": "농진청 포도 ‘코코볼’, 홍콩·싱가포르 시범 수출서 시장성 확인",
-    "d": "",
-    "u": "https://news.bbsi.co.kr/news/articleView.html?idxno=4123587",
-    "n": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9IN0w1LTFRWU01Z1hyeFhkNFZaeGx6XzFaeUlaWHpERDdpQnFScWp6RTVaN2lMTTNFNFJsa0JlMm1kRTFWdnRkM1JVeUFiWUVmeFo3QS1JUVZxZWNKbzJva19aWFFPemRyS1RZ?oc=5",
-    "s": "BBS불교방송",
-    "at": "2026-12-09T17:00+09:00"
    }
   ],
   "peach": [
@@ -312,6 +312,14 @@
     "n": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5vY1V2d1RWUjJqT3IzT3pfQkthQWxsbnBIZnNTS1cwNHEyWVRJVlVUbWxKLTdadUFEdTJxd2hNSVNkMHpWRXRBOWZaTlU5LWxKdklKTV8wbHEzYzZvREhsS1lnMkYwdnRuaEVQTw?oc=5",
     "s": "K-Life TV",
     "at": "2026-12-11T09:45+09:00"
+   },
+   {
+    "t": "음성농협 복숭아 공선출하회, 햇사레 복숭아 수확 결실로 온정 나눔",
+    "d": "",
+    "u": "https://m.joongdo.co.kr/view.php?key=20261210010003691",
+    "n": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBwM2h6a2tlZXd3XzdZdmNBeElNVEJMMUdfeUZWYTJJeWFIX2wzYlMzN1VLdWtGUWdvYUtUNEQ3dUNGLTBxMnJVODRRcG1hUU00Q2tnYkVCOEQ4S0h2T2hoTjRIb0w?oc=5",
+    "s": "중도일보",
+    "at": "2026-12-10T13:23+09:00"
    },
    {
     "t": "음성농협 복숭아 공선출하회, 이웃사랑 성금 200만 원 기탁",
@@ -360,14 +368,6 @@
     "n": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1tbk1KdUNZc3lfTEZjajNJSnkwWHdCVWYweUo2SWpISU1pVDd4WmFxZlF1ZlBsNFBHVXBxcEZBNVNwY3JQSUMzUGJnOWpWNFltc3EwQ1RDZ2lQNi1fRWJRVDFmZkU5TnZMaGt2eXkwLWhTSnRDYXFBWU5VTGo4Zw?oc=5",
     "s": "더파워",
     "at": "2026-12-08T15:18+09:00"
-   },
-   {
-    "t": "맛 좋은 '임실복숭아', 올해 출하량·매출 역대 최고",
-    "d": "",
-    "u": "https://www.newsis.com/view/NISX20261208_0003900192",
-    "n": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5mLUJhT3pjU2pIY2J6WURaMmFqMG1fLVRkcVh1aGlyT2dScDUxNkctR2ZaZG9vYURVX21NZHl4WGpHcVRMa1Zsbm5rMUN2eHVudzRfekI3c1I1d0tXMlZWaNIBeEFVX3lxTE1qeVM1NnJzb0hWYk5fVUFwa092VmpRZzRGRXRZY1BtVktERGExTmEycUtoVXZaaVFIYUhHZk5QT2RWREJVSWFFUXJCazktaFpHemtzanlxcUl2V3VPQU1lS2pNaF8zOVc2TG02WHFJaUxBb1FGUXBjdQ?oc=5",
-    "s": "뉴시스",
-    "at": "2026-12-08T13:11+09:00"
    }
   ],
   "mandarin": [

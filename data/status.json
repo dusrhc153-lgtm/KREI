@@ -1,17 +1,22 @@
 {
  "news": {
-  "last_run": "2026-12-18T13:15+09:00",
+  "last_run": "2026-12-18T14:39+09:00",
   "ok": true,
   "message": "기사 61건",
   "enabled": true,
   "items": 61,
-  "last_ok": "2026-12-18T13:15+09:00"
+  "last_ok": "2026-12-18T14:39+09:00"
  },
  "push": {
-  "last_run": "2026-12-18T10:30+09:00",
+  "last_run": "2026-12-18T14:39+09:00",
   "ok": true,
   "message": "알림 준비 전(VAPID 키 없음)",
   "devices": 0,
-  "last_ok": "2026-12-18T10:30+09:00"
+  "last_ok": "2026-12-18T14:39+09:00"
+ },
+ "price": {
+  "last_run": "2026-12-18T14:39+09:00",
+  "ok": false,
+  "message": "인증키(DATA_GO_KR_KEY)가 없습니다"
  }
 }
