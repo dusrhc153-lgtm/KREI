@@ -1,10 +1,10 @@
 {
  "news": {
-  "last_run": "2026-12-18T10:09+09:00",
+  "last_run": "2026-12-18T10:14+09:00",
   "ok": true,
-  "message": "기사 65건",
+  "message": "기사 42건, 실패 15: 구글 뉴스 단감 출하: HTTP Error 503: Service Unavailable",
   "enabled": true,
-  "items": 65,
-  "last_ok": "2026-12-18T10:09+09:00"
+  "items": 42,
+  "last_ok": "2026-12-18T10:14+09:00"
  }
 }
