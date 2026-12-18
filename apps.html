@@ -39,13 +39,14 @@ async function main(){
  const cfg=await (await fetch("config/apps.json",{cache:"no-cache"})).json();
  let rel=[];try{const r=await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`);if(r.ok)rel=await r.json()}catch(e){}
  $("apps").innerHTML=cfg.apps.map(a=>{
-  const vs=rel.filter(r=>!r.draft&&r.tag_name.startsWith(a.tag_prefix)).sort((x,y)=>y.published_at.localeCompare(x.published_at));
+  const fromCfg=(a.versions||[]).map(x=>({tag_name:a.tag_prefix+x.version,published_at:x.date,prerelease:!!x.pre,body:x.notes||"",assets:[{name:x.file.split("/").pop(),size:x.size||0,browser_download_url:x.file}]}));
+  const seen=new Set(),vs=[...rel.filter(r=>!r.draft&&r.tag_name.startsWith(a.tag_prefix)),...fromCfg].filter(r=>!seen.has(r.tag_name)&&seen.add(r.tag_name)).sort((x,y)=>{const n=r=>r.tag_name.slice(a.tag_prefix.length).split(".").map(Number);const A=n(x),B=n(y);for(let i=0;i<Math.max(A.length,B.length);i++){const d=(B[i]||0)-(A[i]||0);if(d)return d}return y.published_at.localeCompare(x.published_at)});
   const L=vs.find(r=>!r.prerelease)||vs[0],asset=L&&(L.assets.find(x=>/\.(apk|zip|exe|msi)$/i.test(x.name))||L.assets[0]);
   const v=r=>r.tag_name.slice(a.tag_prefix.length);
   return`<section class="card"><div class="app"><img src="${esc(a.icon)}" alt=""><div><h2>${esc(a.name)}</h2><p>${esc(a.desc)}</p></div></div>
   ${L?`<div class="ver"><span>최신 <b>${esc(v(L))}</b>${L.prerelease?'<span class="badge">시험판</span>':""}</span><span>${esc(day(L.published_at))}</span>${asset?`<span>${mb(asset.size)}</span>`:""}<span>${esc(a.platform)}</span></div>
-   <a class="dl" ${asset?`href="${esc(asset.browser_download_url)}"`:'aria-disabled="true"'}>${asset?`내려받기 (${esc(asset.name)})`:"파일 준비 중"}</a>
-   ${L.body?`<div class="notes"><b>이번 버전에서 바뀐 점</b>\n${esc(L.body)}</div>`:""}`
+   <a class="dl" ${asset?`href="${esc(asset.browser_download_url)}" download`:'aria-disabled="true"'}>${asset?`내려받기 (${esc(asset.name)})`:"파일 준비 중"}</a>
+   ${L.body?`<details class="notes"${L.body.split("\n").length>6?"":" open"}><summary><b>이번 버전에서 바뀐 점</b></summary>${esc(L.body)}</details>`:""}`
    :`<div class="ver"><span>${esc(a.platform)}</span></div><a class="dl" aria-disabled="true">첫 버전 준비 중</a><p class="empty">버전이 올라오면 여기에 바로 내려받기 버튼이 생깁니다.</p>`}
   ${a.install?`<details style="margin-top:14px"${L?"":" open"}><summary><b>설치·실행 방법</b></summary><ol class="steps">${a.install.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${isAndroid||isIOS?'<p class="empty">PC용 프로그램입니다. 휴대폰에서는 설치할 수 없으니 PC에서 이 페이지를 열어 주세요.</p>':""}</details>`:""}
   ${a.platform==="Android"?`<details style="margin-top:14px"><summary><b>설치 방법</b> (갤럭시)</summary><ol class="steps"><li>위 버튼으로 파일을 내려받습니다${isAndroid?"":". PC라면 휴대폰으로 이 페이지를 열어 주세요"}.</li><li>알림창이나 내 파일 → 다운로드에서 받은 파일을 누릅니다.</li><li>"출처를 알 수 없는 앱" 안내가 나오면 <b>설정 → 이 출처 허용</b>을 켜고 돌아와 <b>설치</b>를 누릅니다.</li><li>새 버전도 같은 방법으로 설치하면 기존 앱 위에 업데이트됩니다(자료 유지).</li></ol>${isIOS?'<p class="empty">아이폰에는 이 파일을 설치할 수 없습니다(안드로이드 전용).</p>':""}</details>`:""}

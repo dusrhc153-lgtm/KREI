@@ -86,5 +86,5 @@ iPhone에서는 무료 앱 Scriptable에 `widget/krei-widget.js`를 붙여 넣�
 3. 매일 07:00·14:00(KST) 수집 뒤 그 시간을 켜 둔 기기에만 `collect/push/send.py`가 `data/widget.json`(아이폰 위젯과 같은 요약)에서 기기별 품목을 뽑아 보냅니다. 관리자 메뉴 **지금 알림 보내기**로 바로 시험할 수 있습니다.
 
 ## 앱 내려받기 (apps.html)
-- 앱 목록은 `config/apps.json`. 파일은 GitHub Releases에 올리고, 태그가 `tag_prefix`로 시작하면(예: `apple-color-v1.01`) 그 앱의 버전으로 잡혀 최신판 버튼과 지난 버전 목록에 나옵니다.
+- 앱 목록은 `config/apps.json`. 버전 파일은 `downloads/` 폴더(+ `versions` 항목) 또는 GitHub Releases에 둡니다. Releases는 태그가 `tag_prefix`로 시작하면(예: `apple-color-v1.01`) 그 앱의 버전으로 잡혀 최신판 버튼과 지난 버전 목록에 나옵니다.
 - 새 버전은 관리자 메뉴 → **앱 배포**에서 앱·버전·바뀐 점·파일을 넣고 올리기.
