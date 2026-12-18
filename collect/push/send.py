@@ -43,12 +43,22 @@ def arrow(v):
     return ("▲" if v > 0 else "▼" if v < 0 else "") + (f"{abs(v):.1f}" if abs(v) < 10 else f"{abs(v):.0f}") + "%"
 
 
-def message(data, wanted):
+def message(data, wanted, fields=None):
+    fields = {"py": True, "pn": True, "vol": False, **(fields or {})}
     if not data:
         return {"title": "과수 시세 (테스트)", "body": "알림이 잘 연결됐습니다. 가격 인증키를 넣으면 매일 아침 이 자리에 시세가 옵니다.", "url": SITE}
     rows = pick(data["items"], wanted)[:6]
     d = data["updated"]
-    body = "\n".join(f"{x['name']} {x['p']:,}원 · 전년 {arrow(x['py'])} · 평년 {arrow(x['pn'])}" for x in rows)
+    def line(x):
+        parts = [f"{x['name']} {x['p']:,}원"]
+        if fields["py"]:
+            parts.append(f"전년 {arrow(x['py'])}")
+        if fields["pn"]:
+            parts.append(f"평년 {arrow(x['pn'])}")
+        if fields["vol"] and x.get("t") is not None:
+            parts.append(f"{x['t']:,.0f}톤")
+        return " · ".join(parts)
+    body = "\n".join(line(x) for x in rows)
     return {"title": f"가락시장 {int(d[5:7])}.{int(d[8:])} · 이번 주 평균(원/kg)", "body": body, "url": SITE}
 
 
@@ -63,11 +73,16 @@ def main():
     from pywebpush import WebPushException, webpush
 
     data = json.loads(WIDGET.read_text("utf-8")) if WIDGET.exists() else None
+    # 예약 실행이면 그 시각(KST)에 켜 둔 기기에만, 수동 실행(지금 보내기)이면 모두에게
+    hour = {"0 22 * * *": 7, "0 5 * * *": 14}.get(os.environ.get("SCHEDULE", ""))
     sent, gone, fails = 0, [], []
     for name, raw in sorted(subs.items()):
         try:
             sub = json.loads(raw)
-            payload = message(data, sub.get("items") or [])
+            if hour is not None and hour not in (sub.get("times") or [7]):
+                print(f"{name} ({sub.get('name', '')}): {hour}시는 꺼 둠")
+                continue
+            payload = message(data, sub.get("items") or [], sub.get("fields"))
             webpush(subscription_info=sub["s"], data=json.dumps(payload, ensure_ascii=False), vapid_private_key=priv,
                     vapid_claims={"sub": "https://" + SITE.split("/")[2]}, ttl=12 * 3600)
             sent += 1

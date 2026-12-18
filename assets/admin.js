@@ -93,13 +93,25 @@
     const t = m[1].replace(/-/g, "+").replace(/_/g, "/");
     const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t + "===".slice((t.length + 3) % 4)), c => c.charCodeAt(0))));
     if (!/^https:\/\//.test(j?.s?.endpoint || "") || !j.s.keys?.p256dh || !j.s.keys?.auth) throw new Error("알림 코드가 깨졌습니다");
-    return { s: j.s, items: Array.isArray(j.items) ? j.items.map(String).slice(0, 12) : [], name: String(j.name || "휴대폰").slice(0, 20) };
+    const times = Array.isArray(j.times) ? j.times.map(Number).filter(h => h === 7 || h === 14) : [7];
+    const f = j.fields || {}, fields = { py: f.py !== false, pn: f.pn !== false, vol: !!f.vol };
+    return { s: j.s, items: Array.isArray(j.items) ? j.items.map(String).slice(0, 12) : [], name: String(j.name || "휴대폰").slice(0, 20), times, fields };
   }
   const SLOTS = 8;
+  async function devId(endpoint) {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint)));
+    return [...h.slice(0, 5)].map(x => x.toString(16).padStart(2, "0")).join("");
+  }
+  async function removePush(code) {
+    const id = await devId(parsePush(code).s.endpoint), d = (cfg?.push?.devices || []).find(x => x.id === id);
+    if (!d) return true;
+    try { await gh(`/repos/${repo}/actions/secrets/PUSH_SUB_${d.slot}`, { method: "DELETE" }); } catch (err) { if (!/^404/.test(err.message)) throw err; }
+    cfg.push.devices = cfg.push.devices.filter(x => x !== d); await saveConfig(); await loadSecrets(); render();
+    return true;
+  }
   async function addPush(code) {
     const p = parsePush(code);
-    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p.s.endpoint)));
-    const id = [...h.slice(0, 5)].map(x => x.toString(16).padStart(2, "0")).join("");
+    const id = await devId(p.s.endpoint);
     cfg ??= {}; cfg.push ??= {}; const devs = cfg.push.devices ??= [];
     let d = devs.find(x => x.id === id);
     if (!d) {
@@ -107,7 +119,7 @@
       if (!slot) throw new Error(`휴대폰은 ${SLOTS}대까지입니다. 안 쓰는 기기를 지워 주세요`);
       d = { slot, id }; devs.push(d);
     }
-    Object.assign(d, { name: p.name, items: p.items, added: new Date().toISOString().slice(0, 10) });
+    Object.assign(d, { name: p.name, items: p.items, times: p.times, fields: p.fields, added: new Date().toISOString().slice(0, 10) });
     await saveSecret(`PUSH_SUB_${d.slot}`, JSON.stringify(p));
     await saveConfig(); await loadSecrets(); render();
     return `${p.name} · ${d.slot}번 칸`;
@@ -129,7 +141,7 @@
     const st = status.push || {};
     $("adPush").innerHTML = !on ? '<p class="eyebrow">연결하면 보입니다</p>' :
       `<p class="eyebrow" style="margin:0 0 6px"><i class="dot ${ready ? "ok" : ""}"></i>${ready ? "알림 준비됨" : "알림 준비 전"}${st.last_run ? ` · 마지막 발송 ${esc(when(st.last_run))} · ${esc(st.message || "")}` : ""}</p>` +
-      (devs.length ? devs.map(d => `<div class="sec"><div class="h"><span><b>${esc(d.name || "휴대폰")}</b> <span class="eyebrow">${d.slot}번 칸 · ${esc((d.items || []).join(", ") || "6개 품목 전체")}</span></span><span class="eyebrow">${esc(d.added || "")} <button class="btn" type="button" data-pdel="${d.slot}">삭제</button></span></div></div>`).join("")
+      (devs.length ? devs.map(d => `<div class="sec"><div class="h"><span><b>${esc(d.name || "휴대폰")}</b> <span class="eyebrow">${d.slot}번 칸 · ${esc((d.times || [7]).map(t => t + "시").join("·") || "시간 꺼짐")} · ${esc((d.items || []).join(", ") || "6개 품목 전체")}</span></span><span class="eyebrow">${esc(d.added || "")} <button class="btn" type="button" data-pdel="${d.slot}">삭제</button></span></div></div>`).join("")
         : '<p class="eyebrow">알림 받는 휴대폰이 아직 없습니다</p>');
     $("adPushReady").disabled = !on || ready; $("adPushAdd").disabled = !on || !ready; $("adPushTest").disabled = !on || !ready || !devs.length;
   }
@@ -209,20 +221,24 @@
 
   window.FDAdmin = {
     // 정보 화면의 '알림 받기'에서 부릅니다. 이 기기에 관리자 토큰이 있으면 바로 등록하고 true.
-    async addPush(code) {
+    async removePush(code) { if (!(await ensure())) return false; return removePush(code); },
+    async addPush(code) { if (!(await ensure())) return false; await addPush(code); return true; },
+  };
+  async function ensure() {
       if (!connected()) {
         const t = store.get(TK), r = store.get(RP) || guessRepo();
         if (!t || !r) return false;
         token = t; repo = r;
         try { info = await gh(`/repos/${repo}`); const f = await gh(`/repos/${repo}/contents/config/sources.json`); cfg = JSON.parse(u64(f.content)); cfgSha = f.sha; await loadSecrets(); } catch (e) { info = null; return false; }
       }
-      await addPush(code); return true;
-    },
+      return true;
+  }
+  Object.assign(window.FDAdmin, {
     async show() {
       if (!$("adRepo").value) $("adRepo").value = store.get(RP) || guessRepo();
       const t = store.get(TK); if (t && !$("adToken").value) { $("adToken").value = t; $("adRemember").checked = (() => { try { return !!localStorage.getItem(TK); } catch (e) { return false; } })(); }
       await loadPublic(); render();
       if (t && !connected() && $("adRepo").value) connect();
     },
-  };
+  });
 }

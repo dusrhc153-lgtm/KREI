@@ -53,10 +53,11 @@ jobs:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
         run: python collect/news/fetch_news.py
-      - name: 휴대폰 알림 (매일 07시, 또는 관리자 메뉴에서 지금 보내기)
-        if: ${{ !cancelled() && (github.event.schedule == '0 22 * * *' || github.event.inputs.only == 'push') }}
+      - name: 휴대폰 알림 (07시·14시 중 기기마다 켠 시간, 또는 관리자 메뉴에서 지금 보내기)
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event.inputs.only == 'push') }}
         continue-on-error: true
         env:
+          SCHEDULE: ${{ github.event.schedule }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_SUB_1: ${{ secrets.PUSH_SUB_1 }}
           PUSH_SUB_2: ${{ secrets.PUSH_SUB_2 }}
