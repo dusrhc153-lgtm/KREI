@@ -737,7 +737,7 @@ function renderNews(){
   if(v){const k=[v,vname];list.sort((a,b)=>(k.some(x=>(b.t+b.d).includes(x))-k.some(x=>(a.t+a.d).includes(x)))||b.at.localeCompare(a.at))}
   $("newsWhen").textContent=`최신 뉴스 · ${esc((NEWS.fetched_at||"").slice(5,16).replace("T"," "))} 기준`;
   $("newsFruit").innerHTML=(list.slice(0,5).map(n=>item(n,id,v&&[v,vname].some(x=>(n.t+n.d).includes(x))?vname:"")).join("")||`<p class="empty">최근 30일 기사가 없습니다.</p>`)+`<a class="more" href="${naverUrl(q)}" target="_blank" rel="noopener">네이버 뉴스에서 더 보기 ›</a>`}
- else{$("newsWhen").textContent="최신 뉴스";$("newsFruit").innerHTML=`<p class="empty">뉴스 키를 연결하면 이 품목의 최신 기사가 여기에 모입니다. 지금은 아래 버튼으로 네이버 뉴스 최신순 검색 결과를 바로 엽니다.</p><a class="more" href="${naverUrl(q)}" target="_blank" rel="noopener">네이버에서 "${esc(q)}" 최신 뉴스 보기 ›</a>`}
+ else{$("newsWhen").textContent="최신 뉴스";$("newsFruit").innerHTML=`<p class="empty">뉴스 수집이 한 번 돌면 이 품목의 최신 기사가 여기에 모입니다. 지금은 아래 버튼으로 네이버 뉴스 최신순 검색 결과를 바로 엽니다.</p><a class="more" href="${naverUrl(q)}" target="_blank" rel="noopener">네이버에서 "${esc(q)}" 최신 뉴스 보기 ›</a>`}
 }
 
 /* ── 관리자 (필요할 때만 불러옴) ── */

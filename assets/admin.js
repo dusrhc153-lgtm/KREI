@@ -7,7 +7,7 @@
   const TK = "fd-admin-token", RP = "fd-admin-repo";
   const SOURCES = [
     { id: "price", name: "가락시장 가격·거래량", sub: "aT 전국 공영도매시장 정산정보 (공공데이터포털)", secrets: ["DATA_GO_KR_KEY"] },
-    { id: "news", name: "과일 뉴스", sub: "네이버 뉴스 검색", secrets: ["NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET"] },
+    { id: "news", name: "과일 뉴스", sub: "구글 뉴스 RSS(키 없음) · 네이버 키는 선택", secrets: ["NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET"] },
     { id: "garak_official", name: "공사 공식 반입량·등급별 시세", sub: "서울시농수산식품공사 (연결 준비 중)", secrets: ["GARAK_ID", "GARAK_PW"], soon: true },
     { id: "weather", name: "기상청 관측자료", sub: "기상청 API허브 (준비 중)", secrets: ["KMA_API_KEY"], soon: true },
   ];

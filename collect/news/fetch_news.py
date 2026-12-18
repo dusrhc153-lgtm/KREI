@@ -1,7 +1,7 @@
-"""과일 관련 최신 뉴스를 받아 data/news.json 에 저장합니다 (네이버 뉴스 검색 API).
+"""과일 관련 최신 뉴스를 받아 data/news.json 에 저장합니다.
 
-인증: 네이버 개발자센터(developers.naver.com) → Application 등록 → 사용 API '검색'
-      GitHub Secrets: NAVER_CLIENT_ID, NAVER_CLIENT_SECRET  (하루 25,000회, 여기서는 하루 10여 회)
+기본: 구글 뉴스 RSS(한국어) — 키가 필요 없습니다.
+선택: GitHub Secrets에 NAVER_CLIENT_ID, NAVER_CLIENT_SECRET 이 있으면 네이버 뉴스 검색 API도 함께 씁니다.
 품목마다 시세·출하와 관련된 검색어 몇 개로 최신순 기사를 받아, 제목이 겹치는 것은 하나만 남깁니다.
 표준 라이브러리만 씁니다.
 """
@@ -16,6 +16,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -50,6 +51,30 @@ def search(q: str, cid: str, sec: str) -> list[dict]:
         return json.loads(r.read().decode("utf-8")).get("items", [])
 
 
+GNEWS = "https://news.google.com/rss/search"
+
+
+def google(q: str) -> list[dict]:
+    """구글 뉴스 RSS를 네이버 결과와 같은 모양으로 바꿔 돌려줍니다."""
+    url = GNEWS + "?" + urllib.parse.urlencode({"q": q + " when:14d", "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (fruit-dashboard)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return parse_rss(r.read())
+
+
+def parse_rss(raw: bytes) -> list[dict]:
+    out = []
+    for it in ET.fromstring(raw).iter("item"):
+        src = it.find("source")
+        name = (src.text or "").strip() if src is not None else ""
+        title = it.findtext("title") or ""
+        if name and title.endswith(" - " + name):
+            title = title[: -len(name) - 3]
+        out.append({"title": title, "description": "", "pubDate": it.findtext("pubDate"),
+                    "originallink": it.findtext("link"), "link": it.findtext("link"), "press": name})
+    return out
+
+
 def source_of(link: str) -> str:
     host = urllib.parse.urlparse(link).hostname or ""
     return re.sub(r"^(www|m|news)\.", "", host)
@@ -67,10 +92,11 @@ def main():
     global KEEP_DAYS
     KEEP_DAYS = int(conf.get("keep_days", KEEP_DAYS))
     cid, sec = os.environ.get("NAVER_CLIENT_ID", "").strip(), os.environ.get("NAVER_CLIENT_SECRET", "").strip()
-    if not cid or not sec:
-        print("NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 없어 뉴스는 건너뜁니다.")
-        record("news", False, "인증키(NAVER_CLIENT_ID/SECRET)가 없습니다")
-        return
+    engines = [("구글 뉴스", google)]
+    if cid and sec:
+        engines.append(("네이버", lambda q: search(q, cid, sec)))
+    else:
+        print("네이버 키가 없어 구글 뉴스 RSS만 씁니다.")
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"items": {}}
     cutoff = dt.datetime.now(KST) - dt.timedelta(days=KEEP_DAYS)
     out, fails = {}, []
@@ -79,12 +105,12 @@ def main():
         for it in old.get("items", {}).get(fid, []):
             rows.append(it)
             seen.add(re.sub(r"\W", "", it["t"])[:30])
-        for q in t["q"]:
+        for q, (ename, fn) in [(q, e) for q in t["q"] for e in engines]:
             try:
-                got = search(q, cid, sec)
+                got = fn(q)
             except Exception as e:  # 한 검색어가 실패해도 나머지는 계속
-                print(f"{fid} '{q}' 실패: {e}")
-                fails.append(f"{q}: {e}")
+                print(f"{fid} '{q}' {ename} 실패: {e}")
+                fails.append(f"{ename} {q}: {e}")
                 continue
             for it in got:
                 title, desc = clean(it.get("title")), clean(it.get("description"))
@@ -96,7 +122,7 @@ def main():
                 seen.add(key)
                 d = email.utils.parsedate_to_datetime(it["pubDate"]).astimezone(KST)
                 link = it.get("originallink") or it.get("link")
-                rows.append({"t": title, "d": desc[:160], "u": link, "n": it.get("link"), "s": source_of(link), "at": d.isoformat(timespec="minutes")})
+                rows.append({"t": title, "d": desc[:160], "u": link, "n": it.get("link"), "s": it.get("press") or source_of(link), "at": d.isoformat(timespec="minutes")})
         rows = [r for r in rows if dt.datetime.fromisoformat(r["at"]) >= cutoff]
         rows.sort(key=lambda r: r["at"], reverse=True)
         out[fid] = rows[:PER_FRUIT]
@@ -104,7 +130,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     n = sum(len(v) for v in out.values())
     record("news", not fails or n > 0, f"기사 {n}건" + (f", 실패 {len(fails)}: {fails[-1]}" if fails else ""), enabled=True, items=n)
-    OUT.write_text(json.dumps({"fetched_at": dt.datetime.now(KST).isoformat(timespec="minutes"), "source": "네이버 뉴스 검색", "items": out}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps({"fetched_at": dt.datetime.now(KST).isoformat(timespec="minutes"), "source": " + ".join(e[0] for e in engines), "items": out}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

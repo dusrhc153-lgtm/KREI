@@ -12,7 +12,7 @@
 | `collect/price/fetch.py`, `fruits.json` | 가락시장 시세 수집 (표준 라이브러리만) |
 | `data/price/<품목>.json` | 날짜별 `[날짜, 총kg, 총금액, {품종: [kg, 금액]}]` |
 | `data/price/_names.json` | 실제 응답에 나온 과일 품목·품종 이름 (설정 점검용) |
-| `collect/news/fetch_news.py` | 과일 뉴스 수집 (네이버 뉴스 검색 API) → `data/news.json`. 키가 없으면 건너뜀 |
+| `collect/news/fetch_news.py` | 과일 뉴스 수집 (구글 뉴스 RSS, 키 불필요. 네이버 키가 있으면 함께 사용) → `data/news.json` |
 | `.github/workflows/price.yml` | 매일 07:00·14:00(KST) 수집 후 커밋 |
 | `collect/weather/fetch_weather.py` | 기상청 ASOS·AWS 일자료 전 지점 수집 (표준 라이브러리만) |
 | `data/weather/{asos,aws}/<지점번호>.csv`, `stations.json` | 지점별 일자료, 지점 목록 |
@@ -23,7 +23,7 @@
 
 1. **인증키**: [공공데이터포털 aT 전국 공영도매시장 정산정보](https://www.data.go.kr/data/15141809/openapi.do) → 활용신청 (자동 승인). 마이페이지에서 일반 인증키(Encoding)를 복사합니다.
 2. **저장소 Secrets**: GitHub 저장소 → Settings → Secrets and variables → Actions → New repository secret → 이름 `DATA_GO_KR_KEY`, 값에 인증키.
-2-1. **(선택) 과일 뉴스**: [네이버 개발자센터](https://developers.naver.com/apps/#/register) → Application 등록 → 사용 API "검색" → 받은 Client ID와 Client Secret을 Secrets `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`으로 넣습니다. 키가 없으면 앱은 네이버 뉴스 검색 링크만 보여 줍니다.
+2-1. **과일 뉴스**는 키 없이 구글 뉴스 RSS로 받습니다. (선택) 네이버도 쓰려면: [네이버 개발자센터](https://developers.naver.com/apps/#/register) → Application 등록 → 사용 API "검색" → 받은 Client ID와 Client Secret을 Secrets `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`으로 넣습니다. 키가 없으면 앱은 네이버 뉴스 검색 링크만 보여 줍니다.
 3. **지난 자료 채우기**: Actions → "가락시장 과일 시세 수집" → Run workflow → backfill에 `2020-01-01` 입력. 하루 호출 한도(개발계정 10,000회) 때문에 다 못 받으면 다음 날 한 번 더 실행하면 이어서 받습니다. 평년(5년) 계산에는 5년 이상 자료가 필요합니다.
 4. **웹 공개**: Settings → Pages → Source "Deploy from a branch", Branch `main` / `/ (root)`.
 5. **휴대폰 설치**: Pages 주소를 열고 iPhone은 공유 → 홈 화면에 추가, Android(크롬)는 메뉴 → 홈 화면에 추가.
