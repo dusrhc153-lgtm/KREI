@@ -251,6 +251,16 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
  <div class="card"><div class="eyebrow">자료 상태</div><h2 id="abState">불러오는 중…</h2><div id="abFruits"></div></div>
  <div class="card"><h3 class="h3">휴대폰에 앱으로 설치</h3>
   <ol class="steps"><li><b>iPhone</b> 사파리로 이 주소를 열고 아래 공유 버튼 → <b>홈 화면에 추가</b></li><li><b>Android</b> 크롬으로 열고 오른쪽 위 ⋮ → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b></li><li>홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열리고, 인터넷이 끊겨도 마지막 자료가 보입니다.</li></ol></div>
+ <div class="card" id="widgetCard"><div class="eyebrow">iPhone 잠금화면·홈 화면</div><h3 class="h3">시세 위젯 달기</h3>
+  <ol class="steps"><li>App Store에서 무료 앱 <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener"><b>Scriptable</b></a>을 설치합니다.</li>
+  <li>아래 <b>스크립트 복사</b> → Scriptable 열고 오른쪽 위 <b>+</b> → 붙여 넣기 → 위쪽 제목을 <b>과수 시세</b>로 바꾸고 Done.</li>
+  <li><b>잠금화면</b>을 길게 눌러 사용자화 → 잠금화면 → 시계 아래 칸 → <b>Scriptable</b> → 직사각형(3개 품목) 또는 원형(1개)을 넣습니다. 홈 화면도 길게 눌러 + → Scriptable로 같게 넣습니다.</li>
+  <li>넣은 위젯을 눌러 <b>Script</b>는 과수 시세, <b>Parameter</b>에는 아래 <b>위젯 설정값</b>을 붙여 넣습니다. 비워 두면 6개 품목이 나옵니다.</li></ol>
+  <div class="btns" style="margin:10px 0"><button class="btn primary" type="button" id="wgScript">스크립트 복사</button></div>
+  <label class="eyebrow" for="wgGrp">위젯에 띄울 묶음</label>
+  <div style="display:flex;gap:8px;margin:6px 0 8px"><select class="sel" id="wgGrp" style="flex:1"></select><button class="btn" type="button" id="wgParam">설정값 복사</button></div>
+  <input id="wgOut" readonly style="width:100%;box-sizing:border-box;border:1px solid #e5e8eb;border-radius:12px;padding:11px 12px;font:inherit;background:#f9fafb;color:inherit" aria-label="위젯 설정값">
+  <p class="foot">위젯은 3시간마다 새로 고치고, 숫자는 매일 아침·저녁 수집된 가락시장 자료입니다. 앞의 3개가 잠금화면에 나옵니다. 인터넷이 안 되면 마지막에 받은 숫자를 보여 줍니다.</p></div>
  <div class="card"><h3 class="h3">계산 방법</h3>
   <ul class="steps"><li><b>가격</b> 그날 정산된 모든 거래의 총 금액 ÷ 총 중량(원/kg). 주·월은 그 기간 합계로 다시 나눕니다.</li><li><b>거래량</b> 정산 기준 중량(톤). 공사 공식 반입량과 조금 다를 수 있습니다.</li><li><b>전년</b> 일별은 1년 전 앞뒤 3일의 하루 평균, 주별은 52주 전 같은 주, 월별은 작년 같은 달. 진행 중인 주·달은 같은 날 수만큼만 비교합니다.</li><li><b>평년</b> 지난 5년 같은 기간 중 가장 높은 해와 낮은 해를 뺀 3년 평균(5년이 안 되면 있는 해의 평균).</li><li><b>상자 환산</b> 사과 10kg, 배 15kg, 포도 2kg, 복숭아 4.5kg, 감귤 5kg, 단감 10kg.</li><li>수입 과일은 뺍니다.</li></ul></div>
  <a class="card adminlink" href="#admin"><span><b>관리자 메뉴</b><span class="eyebrow">API 인증키, 자료원 켜기·끄기, 수집 실행</span></span><span aria-hidden="true">›</span></a>
@@ -691,7 +701,16 @@ $("dGo").onclick=()=>{const [h,r]=dRows();if(!r.length)return toast("내려받�
 $("dCopy").onclick=async()=>{const [h,r]=dRows();try{await navigator.clipboard.writeText([h,...r].map(x=>x.join("\t")).join("\n"));toast(`${r.length}줄 복사했습니다`)}catch(e){toast("복사할 수 없습니다")}};
 
 /* ── 정보 화면 ── */
-function renderAbout(){
+function wgItems(g){return groupItems(g).map(k=>{const [id,v]=parseKey(k),f=fruitOf(id);return f?f[1]+(v?" "+vn(v):""):""}).filter(Boolean)}
+function renderWidgetCard(){const opts=[["fav","★ 즐겨찾기"],...st.groups.map((g,i)=>["g"+i,g.name]),["all","전체 품목"]];
+ const cur=$("wgGrp").value||(st.fav.length?"fav":"all");$("wgGrp").innerHTML=opts.map(([k,t])=>`<option value="${k}"${k===cur?" selected":""}>${esc(t)}</option>`).join("");
+ $("wgOut").value=$("wgGrp").value==="all"?"":wgItems($("wgGrp").value).join(", ");$("wgOut").placeholder="비워 두면 6개 품목 전체"}
+$("wgGrp").onchange=renderWidgetCard;
+async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast("복사가 막혀 있습니다. 길게 눌러 직접 복사해 주세요")}}
+$("wgParam").onclick=()=>copyText($("wgOut").value,$("wgOut").value?"설정값을 복사했습니다":"빈 값: 6개 품목 전체가 나옵니다");
+let wgSrc=null;function loadWg(){if(wgSrc==null)fetch("widget/krei-widget.js",{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject()).then(t=>wgSrc=t).catch(()=>{})}
+$("wgScript").onclick=()=>{if(wgSrc)copyText(wgSrc,"스크립트를 복사했습니다");else location.href="widget/krei-widget.js"};
+function renderAbout(){renderWidgetCard();loadWg();
  $("abState").innerHTML=sample?'<span class="state"><i></i>예시 데이터로 보는 중</span>':`<span class="state ok"><i></i>가락시장 실제 자료</span>`;
  $("abFruits").innerHTML=(sample?'<p class="eyebrow" style="margin:6px 0 10px">공공데이터 인증키를 연결하면 아래 기간이 실제 자료로 바뀝니다.</p>':`<p class="eyebrow" style="margin:6px 0 10px">마지막 갱신 ${esc((meta?.fetched_at||"").replace("T"," "))}</p>`)+
   FRUITS.map(([id,name])=>{const r=store[id]?.rows||[];return`<div class="abrow"><img src="${IMG(id)}" alt=""><span><b>${name}</b> <span class="eyebrow">${r.length?`${esc(r[0][0])} ~ ${esc(r.at(-1)[0])}`:"자료 없음"}</span></span><span class="eyebrow">${fmt(r.length)}일</span></div>`}).join("")}

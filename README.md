@@ -72,3 +72,9 @@ python -m http.server 8765
 - **GitHub 토큰으로 연결하면 할 수 있는 것**: 인증키 저장·교체·삭제, 자료원 켜기·끄기, 뉴스 검색어·보관 일수 바꾸기(`config/sources.json`에 커밋), 지금 수집·지난 자료 채우기 실행, 최근 실행 기록 보기.
 - **인증키 보안**: 키는 브라우저에서 저장소 공개키로 암호화(libsodium sealed box 호환, `assets/sealbox.js` + tweetnacl)된 뒤 GitHub Secrets로만 갑니다. 앱 파일·저장소·브라우저에 남지 않고, 저장 후에는 다시 읽을 수 없습니다.
 - **토큰**: Fine-grained 토큰, 이 저장소 하나만, 권한 Actions·Contents·Secrets 읽기·쓰기. 기본은 탭을 닫으면 잊고, "이 기기에서 기억"을 고르면 그 기기에만 남습니다. 공용 PC에서는 기억하지 마세요.
+
+## iPhone 잠금화면 위젯
+매일 수집이 끝나면 `collect/widget/summary.py`가 `data/widget.json`(품목·품종별 이번 주 가격, 전년·평년 대비)을 만듭니다.
+iPhone에서는 무료 앱 Scriptable에 `widget/krei-widget.js`를 붙여 넣고 잠금화면·홈 화면에 Scriptable 위젯을 추가합니다.
+위젯 Parameter에 `사과, 배 신고, 홍로`처럼 쉼표로 적으면 그 품목만 나옵니다. 앱의 **정보 → 시세 위젯 달기**에서 스크립트와 설정값을 복사할 수 있습니다.
+실제 자료가 아직 없으면 위젯은 "예시" 숫자를 보여 줍니다.
