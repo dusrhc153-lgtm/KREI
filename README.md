@@ -1,4 +1,4 @@
-# 과수 시세·기상 대시보드
+# KREI FAIOS — Fruit AI Integrated Observation System
 
 가락시장 과일 시세(사과·배·포도·복숭아·감귤·단감)와 기상청 관측자료를 매일 자동으로 모아 휴대폰에서 보는 웹앱입니다.
 
