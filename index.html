@@ -12,29 +12,29 @@
 <link rel="stylesheet" href="assets/nav.css">
 <style>
 @media (prefers-reduced-motion:no-preference){
-.enter{animation:vIn .3s cubic-bezier(.2,.8,.2,1)}
+.enter{animation:vIn 0.43s cubic-bezier(.2,.8,.2,1)}
 body[data-dir=fwd] .enter{animation-name:vFwd}body[data-dir=back] .enter{animation-name:vBack}
 @keyframes vIn{from{opacity:0;transform:translateY(10px)}}
 @keyframes vFwd{from{opacity:0;transform:translateX(32px)}}
 @keyframes vBack{from{opacity:0;transform:translateX(-32px)}}
-.tiles .tile{animation:tIn .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*40ms)}
+.tiles .tile{animation:tIn 0.6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*57ms)}
 @keyframes tIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
-.tile,.btn,.chiprow button,.vchips button,.seg button,#tabs a,#bottombar a,.card.adminlink{transition:transform .14s ease,background-color .18s,box-shadow .2s,color .18s,border-color .18s}
+.tile,.btn,.chiprow button,.vchips button,.seg button,#tabs a,#bottombar a,.card.adminlink{transition:transform 0.2s ease,background-color 0.26s,box-shadow 0.29s,color 0.26s,border-color 0.26s}
 .tile:active,.btn:active,.chiprow button:active,.vchips button:active,.seg button:active,.card.adminlink:active{transform:scale(.96)}
 @media (hover:hover){.tile:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgb(0 0 0/.08)}}
-svg .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s cubic-bezier(.3,.7,.2,1) forwards}
+svg .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.29s cubic-bezier(.3,.7,.2,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-svg .fade{animation:fIn .6s .25s both}svg .dot{animation-delay:.75s}
+svg .fade{animation:fIn 0.86s 0.36s both}svg .dot{animation-delay:1.07s}
 @keyframes fIn{from{opacity:0}}
-svg .bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .55s cubic-bezier(.2,.8,.2,1) both}
+svg .bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow 0.79s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleY(0)}}
-.tile svg polyline{stroke-dasharray:400;stroke-dashoffset:400;animation:draw .9s .2s cubic-bezier(.3,.7,.2,1) forwards}
-#bottombar a[aria-current=page] svg{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+.tile svg polyline{stroke-dasharray:400;stroke-dashoffset:400;animation:draw 1.29s 0.29s cubic-bezier(.3,.7,.2,1) forwards}
+#bottombar a[aria-current=page] svg{animation:pop 0.46s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{40%{transform:scale(1.18) translateY(-1px)}}
-dialog[open]{animation:dlg .28s cubic-bezier(.2,.8,.2,1)}
+dialog[open]{animation:dlg 0.4s cubic-bezier(.2,.8,.2,1)}
 @keyframes dlg{from{opacity:0;transform:translateY(28px)}}
-#lpBody,#lpTitle{transition:opacity .2s}
-.pill{animation:fIn .4s .3s both}
+#lpBody,#lpTitle{transition:opacity 0.29s}
+.pill{animation:fIn 0.57s 0.43s both}
 }
 
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -576,7 +576,7 @@ $("grpImport").onclick=()=>{try{const c=$("grpCode").value.trim().replace(/^KREI
  $("grpCode").value="";save();renderDlg();toast("가져왔습니다")}catch(e){toast("코드를 읽을 수 없습니다")}};
 function niceStep(r){const p=10**Math.floor(Math.log10(r||1)),f=r/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 const calm=matchMedia("(prefers-reduced-motion: reduce)");
-function countTo(el,to){const from=el._v??to*.9,t0=performance.now(),D=calm.matches?0:480;el._v=to;cancelAnimationFrame(el._raf);
+function countTo(el,to){const from=el._v??to*.9,t0=performance.now(),D=calm.matches?0:690;el._v=to;cancelAnimationFrame(el._raf);
  const step=t=>{const k=D?Math.min(1,(t-t0)/D):1,e=1-Math.pow(1-k,3);el.innerHTML=`${fmt(from+(to-from)*e)}<small>원/kg</small>`;if(k<1)el._raf=requestAnimationFrame(step)};el._raf=requestAnimationFrame(step)}
 function drawChart(svgId,tipId,lgId,bs,kind){
  const svg=$(svgId),tip=$(tipId),W=svg.clientWidth||600,H=svg.clientHeight||230,u=st.unit;
@@ -602,7 +602,7 @@ function drawChart(svgId,tipId,lgId,bs,kind){
   const lb=bs.at(-1);if(lb.p!=null)g+=`<circle class="fade dot" cx="${x(n-1)}" cy="${y(lb.p)}" r="4.5" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
  }else{
   const bw=Math.max(1.5,Math.min(14,pw/n-2));
-  bs.forEach((b,i)=>{if(b.v==null)return;const h=Math.max(1,y(mn)-y(b.v*sc));g+=`<rect class="bar" style="animation-delay:${Math.min(i*10,400)}ms" x="${(x(i)-bw/2).toFixed(1)}" y="${(y(mn)-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="var(--s1)" opacity="${i===n-1?1:.38}"/>`});
+  bs.forEach((b,i)=>{if(b.v==null)return;const h=Math.max(1,y(mn)-y(b.v*sc));g+=`<rect class="bar" style="animation-delay:${Math.min(i*14,570)}ms" x="${(x(i)-bw/2).toFixed(1)}" y="${(y(mn)-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="var(--s1)" opacity="${i===n-1?1:.38}"/>`});
   g+=line(kn,"var(--norm)",1,1.5)+line(ky,"var(--s2)",0,1.5);
  }
  g+=`<line class="cx" y1="${T}" y2="${T+ph}" stroke="var(--mute)" stroke-width="1" opacity="0"/><circle class="cd" r="5" fill="var(--s1)" stroke="var(--card)" stroke-width="2" opacity="0"/><rect class="hit" x="${L}" y="0" width="${pw}" height="${H}" fill="transparent"/>`;
