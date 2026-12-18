@@ -1,0 +1,61 @@
+name: 기상 자료 수집 (기상청 ASOS·AWS)
+
+on:
+  schedule:
+    - cron: '30 1 * * *'     # 매일 10:30 (한국시간)
+    - cron: '30 7 * * *'     # 매일 16:30 (늦게 올라온 자료·과거 채우기)
+  workflow_dispatch:
+    inputs:
+      start:
+        description: '과거 자료를 이 날짜부터 채우기 (예: 2015-01-01). 비우면 기존 설정 유지'
+        required: false
+      max_days:
+        description: '한 번에 받을 최대 일수 (관측망별)'
+        required: false
+        default: '40'
+      network:
+        description: 'asos / aws / all'
+        required: false
+        default: 'all'
+      probe:
+        description: '접속 확인만 (저장 안 함)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit          # 가격 수집과 동시에 push 하지 않도록
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 수집
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          IN_START: ${{ inputs.start }}
+          IN_MAX: ${{ inputs.max_days || '40' }}
+          IN_NET: ${{ inputs.network || 'all' }}
+          IN_PROBE: ${{ inputs.probe }}
+        run: |
+          if [ "$IN_PROBE" = "true" ]; then python collect/weather/fetch_weather.py --probe; exit 0; fi
+          ARGS=(--max-days "$IN_MAX" --network "$IN_NET")
+          if [ -n "$IN_START" ]; then ARGS+=(--start "$IN_START"); fi
+          python collect/weather/fetch_weather.py "${ARGS[@]}"
+      - name: 저장소에 저장
+        if: ${{ inputs.probe != true }}
+        run: |
+          git config user.name "weather-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/weather
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "기상 자료 갱신 $(TZ=Asia/Seoul date +%F)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
