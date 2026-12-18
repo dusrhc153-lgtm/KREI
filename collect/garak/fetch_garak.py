@@ -122,6 +122,17 @@ def unit_kg(uun):
 
 def compact(rows):
     """거래를 [품종, 등급, 법인, 산지, 인증구분, 단량, 수량합, 금액합, kg합] 묶음으로 줄입니다."""
+    # kg당 값이 그날 가운데값의 6배를 넘거나 1/6 아래면 입력 오류로 보고 뺍니다
+    per = []
+    for r in rows:
+        try:
+            kg = unit_kg(r.get("UUN"))
+            if kg:
+                per.append(float(str(r.get("PPRICE") or 0).replace(",", "")) / kg)
+        except ValueError:
+            pass
+    per.sort()
+    med = per[len(per) // 2] if per else None
     g = {}
     for r in rows:
         try:
@@ -132,8 +143,10 @@ def compact(rows):
             continue
         k = (str(r.get("PUMJONG") or "").strip(), str(r.get("DDD") or "").strip(), str(r.get("CORP_NM") or "").strip(),
              str(r.get("SSANGI") or "").strip(), str(r.get("INJUNG_GUBUN") or "").strip(), str(r.get("UUN") or "").strip())
-        a = g.setdefault(k, [0.0, 0.0, 0.0])
         kg = unit_kg(k[5])
+        if med and kg and not (med / 6 <= price / kg <= med * 6):
+            continue
+        a = g.setdefault(k, [0.0, 0.0, 0.0])
         a[0] += qty
         a[1] += qty * price
         a[2] += qty * kg if kg else 0
