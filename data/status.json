@@ -18,5 +18,14 @@
   "last_run": "2026-12-18T14:39+09:00",
   "ok": false,
   "message": "인증키(DATA_GO_KR_KEY)가 없습니다"
+ },
+ "garak_official": {
+  "last_run": "2026-12-18T15:11+09:00",
+  "ok": true,
+  "message": "거래 8000건, 호출 193회, 실패 42: 2026-12-18 sweetpers: JSON이 아닌 응답: <html lang='ko'>\n<title>Data JSON Type</title>\n<body>\n{ LIST_COUNT: 0, ApiErrorMsg:데이터가 없습니다.}\n</html>\n</body>",
+  "enabled": true,
+  "rows": 8000,
+  "calls": 193,
+  "last_ok": "2026-12-18T15:11+09:00"
  }
 }

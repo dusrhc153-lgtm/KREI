@@ -1,0 +1,81 @@
+{
+ "date": "2026-12-17",
+ "json": true,
+ "shape": {
+  "resultData": [
+   "목록 82개",
+   {
+    "ADJ_DT": "20261217",
+    "DDD": "특(1등)",
+    "PPRICE": "70000",
+    "PUM_NAME_IMSI": "[사과]미시마",
+    "CORP_NM": "서울청과",
+    "UUN": "10kg",
+    "ROWNO": 1,
+    "PUMMOK": "사과",
+    "QTY": 10,
+    "PUMJONG": "미시마",
+    "INJUNG_GUBUN": "일반",
+    "SSANGI": "경상북도 안동시"
+   }
+  ]
+ },
+ "fields": [
+  "ADJ_DT",
+  "CORP_NM",
+  "DDD",
+  "INJUNG_GUBUN",
+  "PPRICE",
+  "PUMJONG",
+  "PUMMOK",
+  "PUM_NAME_IMSI",
+  "QTY",
+  "ROWNO",
+  "SSANGI",
+  "UUN"
+ ],
+ "sample": [
+  {
+   "ADJ_DT": "20261217",
+   "DDD": "특(1등)",
+   "PPRICE": "70000",
+   "PUM_NAME_IMSI": "[사과]미시마",
+   "CORP_NM": "서울청과",
+   "UUN": "10kg",
+   "ROWNO": 1,
+   "PUMMOK": "사과",
+   "QTY": 10,
+   "PUMJONG": "미시마",
+   "INJUNG_GUBUN": "일반",
+   "SSANGI": "경상북도 안동시"
+  },
+  {
+   "ADJ_DT": "20261217",
+   "DDD": "특(1등)",
+   "PPRICE": "66000",
+   "PUM_NAME_IMSI": "[사과]미시마",
+   "CORP_NM": "서울청과",
+   "UUN": "10kg",
+   "ROWNO": 2,
+   "PUMMOK": "사과",
+   "QTY": 30,
+   "PUMJONG": "미시마",
+   "INJUNG_GUBUN": "일반",
+   "SSANGI": "경상북도 안동시"
+  },
+  {
+   "ADJ_DT": "20261217",
+   "DDD": "특(1등)",
+   "PPRICE": "65000",
+   "PUM_NAME_IMSI": "[사과]미시마",
+   "CORP_NM": "서울청과",
+   "UUN": "10kg",
+   "ROWNO": 3,
+   "PUMMOK": "사과",
+   "QTY": 30,
+   "PUMJONG": "미시마",
+   "INJUNG_GUBUN": "일반",
+   "SSANGI": "경상북도 안동시"
+  }
+ ]
+}
