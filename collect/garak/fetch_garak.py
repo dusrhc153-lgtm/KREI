@@ -33,6 +33,12 @@ BUBIN = {"11000101": "서울청과", "11000102": "농협", "11000103": "중앙�
 FRUITS = {"apple": ["사과"], "pear": ["배"], "grape": ["포도"], "peach": ["복숭아"], "mandarin": ["감귤"], "sweetpers": ["단감"]}
 PAGE = 1000
 calls = 0
+MAX_CALLS = int(os.environ.get("GARAK_MAX_CALLS") or 0)  # 0이면 제한 없음 (지난 기간 채우기는 하루 조회 한도를 나눠 씀)
+LIMIT_FLAG = os.environ.get("GARAK_LIMIT_FLAG")  # 한도에 걸리면 이 파일을 만들어 워크플로가 다음 해로 넘어가지 않게 함
+
+
+class LimitHit(RuntimeError):
+    """공사 오픈데이터 하루 조회 건수 한도(ERROR_LIMIT_EXCEEDED) 또는 이번 실행의 호출 상한."""
 
 
 def get(gid, gpw, date, bubin, pummok, page):
@@ -41,17 +47,27 @@ def get(gid, gpw, date, bubin, pummok, page):
          "s_date": date.strftime("%Y%m%d"), "s_bubin": bubin, "s_pummok": pummok, "s_sangi": ""}
     req = urllib.request.Request(URL + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "Mozilla/5.0 (KREI-FAIOS)"})
     last = None
+    if MAX_CALLS and calls >= MAX_CALLS:
+        raise LimitHit(f"이번 실행 호출 상한 {MAX_CALLS}회에 닿음")
     for i in range(3):
         try:
             calls += 1
             with urllib.request.urlopen(req, timeout=40) as r:
                 raw = r.read()
+            txt = None
             for enc in ("utf-8", "cp949"):
                 try:
-                    return raw.decode(enc)
+                    txt = raw.decode(enc)
+                    break
                 except UnicodeDecodeError:
                     pass
-            return raw.decode("utf-8", "replace")
+            txt = txt if txt is not None else raw.decode("utf-8", "replace")
+            if "ERROR_LIMIT_EXCEEDED" in txt:
+                msg = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", txt)).strip().replace(gpw, "***")
+                raise LimitHit("공사 하루 조회 한도 초과: " + msg[:300])
+            return txt
+        except LimitHit:
+            raise
         except Exception as e:  # 주소에 비밀번호가 있으니 오류 문구만 남김
             last = type(e).__name__ + ": " + str(getattr(e, "reason", "") or getattr(e, "code", ""))
             time.sleep(2 + 3 * i)
@@ -231,7 +247,10 @@ def main():
                     mp.unlink()
             if seen:
                 dp.write_text(json.dumps(sorted(seen)), encoding="utf-8")
+    stop = None
     for d in dates:
+        if stop:
+            break
         if (time.monotonic() - t0) / 60 > budget:
             print(f"시간 한도로 멈춤. 다음 실행 때 이어서 받습니다. (호출 {calls}회)")
             break
@@ -243,6 +262,12 @@ def main():
                 continue
             try:
                 rows = [r for nm in names for r in day_fetch(gid, gpw, d, nm)]
+            except LimitHit as e:
+                stop = str(e)
+                print(f"멈춤 ({d} {fid}): {stop} (이번 실행 호출 {calls}회)")
+                if LIMIT_FLAG:
+                    Path(LIMIT_FLAG).write_text(stop, encoding="utf-8")
+                break
             except RuntimeError as e:
                 fails.append(f"{d} {fid}: {e}")
                 print(fails[-1])
@@ -264,6 +289,7 @@ def main():
                 dp.write_text(json.dumps(sorted(done)), encoding="utf-8")
             n += len(rows)
             print(f"{d} {fid}: {len(rows)}건")
+    print(f"이번 실행 호출 {calls}회")
     record("garak_official", not fails or n > 0, f"거래 {n}건, 호출 {calls}회" + (f", 실패 {len(fails)}: {fails[-1]}" if fails else ""),
            enabled=True, rows=n, calls=calls)
 

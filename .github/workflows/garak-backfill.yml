@@ -2,7 +2,7 @@ name: 가락시장 공사 자료 지난 기간 채우기
 
 on:
   schedule:
-    - cron: "20 */6 * * *"   # 6시간마다 이어서 채움 (다 채우면 금방 끝남)
+    - cron: "30 22 * * *"   # 매일 아침 7시 30분(한국) 시세 갱신 뒤에 이어서 채움. 공사 자료는 하루 조회 건수 한도가 있음
   workflow_dispatch:
     inputs:
       from:
@@ -42,6 +42,9 @@ jobs:
           TO: ${{ github.event.inputs.to }}
           GARAK_FRUITS: ${{ matrix.fruit }}
           FRUIT: ${{ matrix.fruit }}
+          # 6개 품목이 같은 하루 한도를 나눠 씀. 품목당 1300회(합 7800회)로 멈춰서 하루 2번 시세 갱신 몫을 남김
+          GARAK_MAX_CALLS: "1300"
+          GARAK_LIMIT_FLAG: /tmp/garak_limit
         run: |
           git config user.name "fruit-dashboard-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,10 +54,13 @@ jobs:
             python collect/garak/to_price.py >/dev/null 2>&1 && git add "data/price/$FRUIT.json" || true
             git diff --cached --quiet && return 0
             git commit -q -m "공사 자료 채우기: $FRUIT $1"
+            # 상태 파일 등 이 품목 밖의 변경은 저장하지 않음 (남아 있으면 pull 이 막힘)
+            git stash push -q --include-untracked || true
+            git stash drop -q || true
             for i in 1 2 3 4 5 6; do git pull -q --rebase -X theirs && git push -q && return 0; sleep $((RANDOM % 20 + 5)); done
             echo "저장 실패: $FRUIT $1"; return 1
           }
-          START=$(date +%s)
+          START=$(date +%s); USED=0
           END="${TO:-$(date +%F)}"
           # 최근 1년부터 거꾸로: [END-1년+1일 ~ END], 그 다음 1년 ...
           while [ "$END" \> "$FROM" ] || [ "$END" = "$FROM" ]; do
@@ -62,8 +68,13 @@ jobs:
             LEFT=$(( 320 - ($(date +%s) - START) / 60 ))
             [ "$LEFT" -lt 10 ] && { echo "시간 한도. 다음 실행에서 이어서 받습니다."; break; }
             echo "== $FRUIT $S ~ $END (남은 시간 ${LEFT}분)"
-            GARAK_FROM="$S" GARAK_TO="$END" GARAK_MAX_MIN="$LEFT" python collect/garak/fetch_garak.py || true
+            REM=$(( GARAK_MAX_CALLS - USED ))
+            [ "$REM" -le 0 ] && { echo "오늘 호출 몫(${GARAK_MAX_CALLS}회)을 다 씀"; break; }
+            GARAK_FROM="$S" GARAK_TO="$END" GARAK_MAX_MIN="$LEFT" GARAK_MAX_CALLS="$REM" python collect/garak/fetch_garak.py 2>&1 | tee /tmp/fetch.log || true
+            N=$(grep -oE "이번 실행 호출 [0-9]+회" /tmp/fetch.log | tail -1 | grep -oE "[0-9]+" || echo 0); USED=$(( USED + ${N:-0} ))
+            echo "== 누적 호출 ${USED}회"
             save "$S~$END" || true
+            [ -f /tmp/garak_limit ] && { echo "조회 한도로 오늘은 여기까지: $(cat /tmp/garak_limit)"; break; }
             END=$(date -d "$S -1 day" +%F)
           done
           save "마무리" || true
