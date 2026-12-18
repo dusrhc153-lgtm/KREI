@@ -11,6 +11,32 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="assets/nav.css">
 <style>
+@media (prefers-reduced-motion:no-preference){
+.enter{animation:vIn .3s cubic-bezier(.2,.8,.2,1)}
+body[data-dir=fwd] .enter{animation-name:vFwd}body[data-dir=back] .enter{animation-name:vBack}
+@keyframes vIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes vFwd{from{opacity:0;transform:translateX(32px)}}
+@keyframes vBack{from{opacity:0;transform:translateX(-32px)}}
+.tiles .tile{animation:tIn .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*40ms)}
+@keyframes tIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.tile,.btn,.chiprow button,.vchips button,.seg button,#tabs a,#bottombar a,.card.adminlink{transition:transform .14s ease,background-color .18s,box-shadow .2s,color .18s,border-color .18s}
+.tile:active,.btn:active,.chiprow button:active,.vchips button:active,.seg button:active,.card.adminlink:active{transform:scale(.96)}
+@media (hover:hover){.tile:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgb(0 0 0/.08)}}
+svg .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s cubic-bezier(.3,.7,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+svg .fade{animation:fIn .6s .25s both}svg .dot{animation-delay:.75s}
+@keyframes fIn{from{opacity:0}}
+svg .bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleY(0)}}
+.tile svg polyline{stroke-dasharray:400;stroke-dashoffset:400;animation:draw .9s .2s cubic-bezier(.3,.7,.2,1) forwards}
+#bottombar a[aria-current=page] svg{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{40%{transform:scale(1.18) translateY(-1px)}}
+dialog[open]{animation:dlg .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes dlg{from{opacity:0;transform:translateY(28px)}}
+#lpBody,#lpTitle{transition:opacity .2s}
+.pill{animation:fIn .4s .3s both}
+}
+
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .main{max-width:900px;width:100%;margin:0 auto}
 .side,.main{display:grid;gap:12px}
@@ -186,7 +212,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 <header class="appbar"><div class="in"><a class="brand" href="index.html"><i></i>과수 관측</a><nav id="tabs"></nav><span class="upd" id="upd"></span></div></header>
 <main class="page layout view" id="v-home">
  <div class="side">
-  <div class="dhead"><span><span class="eyebrow" id="listDate">가락시장 · 원/kg</span><h2>대시보드</h2></span><span style="display:flex;gap:6px"><button class="btn" id="lockGo" type="button">잠금화면</button><button class="btn" id="grpEdit" type="button">그룹 편집</button></span></div>
+  <div class="dhead"><span><span class="eyebrow" id="listDate">가락시장 · 원/kg</span><h2>대시보드</h2></span><span style="display:flex;gap:6px;flex:none;white-space:nowrap"><button class="btn" id="lockGo" type="button">잠금화면</button><button class="btn" id="grpEdit" type="button">그룹 편집</button></span></div>
   <div class="chiprow" id="grpBar" role="group" aria-label="그룹"></div>
   <div class="tiles" id="cards"></div>
   <div class="card"><div class="eyebrow">이번 주 한 줄</div><div class="line1" id="oneLine"></div><div class="news" id="newsHome"></div></div>
@@ -497,10 +523,10 @@ const keyOf=(id,v)=>`${id}|${v||""}`;
 const parseKey=k=>{const [id,v]=k.split("|");return[id,v||""]};
 const fruitOf=id=>FRUITS.find(f=>f[0]===id);
 function groupItems(g){if(g==="all")return FRUITS.map(f=>keyOf(f[0],""));if(g==="fav")return st.fav;const x=st.groups[+g.slice(1)];return x?x.items:[]}
-function tile(k){
+function tile(k,i=0){
  const [id,v]=parseKey(k),f=fruitOf(id);if(!f)return"";const [,name,box]=f;
  const bs=buckets(id,v,"week",26),b=bs.at(-1),py=b&&pct(b.p,b.py),pn=b&&pct(b.p,b.pn);
- return`<button type="button" class="tile" data-k="${esc(k)}"><span class="top"><img src="${IMG(id)}" alt=""><span><b>${name}${v?" "+esc(vn(v)):""}</b><small>${b?`${+ds(b.s).slice(5,7)}.${+ds(b.s).slice(8)}~${+ds(Math.min(b.e,lastDay())).slice(5,7)}.${+ds(Math.min(b.e,lastDay())).slice(8)}${b.partial?" 진행 중":""}`:"자료 없음"}</small></span></span>
+ return`<button type="button" class="tile" style="--i:${i}" data-k="${esc(k)}"><span class="top"><img src="${IMG(id)}" alt=""><span><b>${name}${v?" "+esc(vn(v)):""}</b><small>${b?`${+ds(b.s).slice(5,7)}.${+ds(b.s).slice(8)}~${+ds(Math.min(b.e,lastDay())).slice(5,7)}.${+ds(Math.min(b.e,lastDay())).slice(8)}${b.partial?" 진행 중":""}`:"자료 없음"}</small></span></span>
   <span class="p">${b?fmt(b.p):"–"}<small>원/kg</small></span><span class="v">${b?`${box}kg ${fmt(b.p*box/1e4,1)}만원 · 거래 ${fmt(b.v/1000,0)}톤`:""}</span>
   <span class="pills">${pill("전년",py)}${pill("평년",pn)}</span>${spark(bs,(py??0)>=0).replace('viewBox="0 0 60 28"','viewBox="0 0 60 28" preserveAspectRatio="none"')}</button>`}
 function renderList(){
@@ -549,6 +575,9 @@ $("grpImport").onclick=()=>{try{const c=$("grpCode").value.trim().replace(/^KREI
  for(const g of (j.groups||[])){if(!g||typeof g.name!=="string")continue;const items=(g.items||[]).filter(ok).slice(0,60),ex=st.groups.find(x=>x.name===g.name);if(ex){for(const k of items)if(!ex.items.includes(k))ex.items.push(k)}else st.groups.push({name:g.name.slice(0,20),items})}
  $("grpCode").value="";save();renderDlg();toast("가져왔습니다")}catch(e){toast("코드를 읽을 수 없습니다")}};
 function niceStep(r){const p=10**Math.floor(Math.log10(r||1)),f=r/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+function countTo(el,to){const from=el._v??to*.9,t0=performance.now(),D=calm.matches?0:480;el._v=to;cancelAnimationFrame(el._raf);
+ const step=t=>{const k=D?Math.min(1,(t-t0)/D):1,e=1-Math.pow(1-k,3);el.innerHTML=`${fmt(from+(to-from)*e)}<small>원/kg</small>`;if(k<1)el._raf=requestAnimationFrame(step)};el._raf=requestAnimationFrame(step)}
 function drawChart(svgId,tipId,lgId,bs,kind){
  const svg=$(svgId),tip=$(tipId),W=svg.clientWidth||600,H=svg.clientHeight||230,u=st.unit;
  const isP=kind==="p",k1=isP?"p":"v",ky=isP?"py":"vy",kn=isP?"pn":"vn",sc=isP?1:1/1000;
@@ -565,15 +594,15 @@ function drawChart(svgId,tipId,lgId,bs,kind){
  const every=Math.ceil(n/Math.max(2,Math.floor(pw/70)));
  bs.forEach((b,i)=>{if((n-1-i)%every===0)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i===n-1?"end":"middle"}" font-size="11" fill="var(--mute)">${label(b,u)}</text>`});
  const path=key=>{let d="",on=false;bs.forEach((b,i)=>{const v=b[key];if(v==null){on=false;return}d+=`${on?"L":"M"}${x(i).toFixed(1)},${y(v*sc).toFixed(1)}`;on=true});return d};
- const line=(key,color,dash,w=2)=>`<path d="${path(key)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash?' stroke-dasharray="4 4"':""}/>`;
+ const line=(key,color,dash,w=2)=>`<path d="${path(key)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash?' stroke-dasharray="4 4" class="fade"':' pathLength="1" class="draw"'}/>`;
  if(isP){
   const ok=bs.every(b=>b.p!=null),d=path(k1);
-  if(ok&&n>1)g+=`<path d="${d}L${x(n-1)},${y(mn)}L${x(0)},${y(mn)}Z" fill="url(#${svgId}g)"/>`;
+  if(ok&&n>1)g+=`<path class="fade" d="${d}L${x(n-1)},${y(mn)}L${x(0)},${y(mn)}Z" fill="url(#${svgId}g)"/>`;
   g+=line(kn,"var(--norm)",1,1.6)+line(ky,"var(--s2)",0,1.6)+line(k1,"var(--s1)",0,2.4);
-  const lb=bs.at(-1);if(lb.p!=null)g+=`<circle cx="${x(n-1)}" cy="${y(lb.p)}" r="4.5" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
+  const lb=bs.at(-1);if(lb.p!=null)g+=`<circle class="fade dot" cx="${x(n-1)}" cy="${y(lb.p)}" r="4.5" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
  }else{
   const bw=Math.max(1.5,Math.min(14,pw/n-2));
-  bs.forEach((b,i)=>{if(b.v==null)return;const h=Math.max(1,y(mn)-y(b.v*sc));g+=`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${(y(mn)-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="var(--s1)" opacity="${i===n-1?1:.38}"/>`});
+  bs.forEach((b,i)=>{if(b.v==null)return;const h=Math.max(1,y(mn)-y(b.v*sc));g+=`<rect class="bar" style="animation-delay:${Math.min(i*10,400)}ms" x="${(x(i)-bw/2).toFixed(1)}" y="${(y(mn)-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="var(--s1)" opacity="${i===n-1?1:.38}"/>`});
   g+=line(kn,"var(--norm)",1,1.5)+line(ky,"var(--s2)",0,1.5);
  }
  g+=`<line class="cx" y1="${T}" y2="${T+ph}" stroke="var(--mute)" stroke-width="1" opacity="0"/><circle class="cd" r="5" fill="var(--s1)" stroke="var(--card)" stroke-width="2" opacity="0"/><rect class="hit" x="${L}" y="0" width="${pw}" height="${H}" fill="transparent"/>`;
@@ -609,7 +638,7 @@ function render(){
  if(!b){$("bigPrice").textContent="자료 없음";$("boxLine").textContent="";$("pricePills").innerHTML="";$("period").textContent="";$("volNum").textContent="–";$("volPills").innerHTML=""}
  else{
   $("period").textContent=`${longLabel(b,u)}${b.ny<5?` · 평년 ${b.ny}년 평균`:""}`;
-  $("bigPrice").innerHTML=`${fmt(b.p)}<small>원/kg</small>`;
+  countTo($("bigPrice"),b.p);
   $("boxLine").textContent=`${box}kg 상자 ${fmt(b.p*box)}원 · 전년 ${fmt(b.py)}원 · 평년 ${fmt(b.pn)}원`;
   $("pricePills").innerHTML=pill(`전${unitWord}`,prev?pct(b.p,prev.p):null)+pill("전년",pct(b.p,b.py))+pill("평년",pct(b.p,b.pn));
   $("volTitle").textContent=u==="day"?`거래량 · ${longLabel(b,u)}`:`거래량 · ${b.partial?"진행 중 ":""}${unitWord} 합계`;
@@ -843,6 +872,7 @@ function renderNews(){
 window.FD={FRUITS,IMG,esc,toast,isSample:()=>sample};
 function openAdmin(){if(window.FDAdmin)return window.FDAdmin.show();const s=document.createElement("script");s.src="assets/admin.js";s.onload=()=>window.FDAdmin.show();document.body.append(s)}
 /* ── 화면 이동 ── */
+let prevV=null,prevMode=null;
 function route(){
  const h=location.hash.slice(1);
  let v="home",mode="list";
@@ -852,6 +882,12 @@ function route(){
  for(const id of ["home","compare","data","about","admin","lock"])$("v-"+id).hidden=id!==v;
  if(v==="home"){render();renderNews()}else if(v==="compare")renderCompare();else if(v==="data")renderData();else if(v==="admin")openAdmin();else if(v==="lock"){renderLock();loadWg()}else renderAbout();
  scrollTo(0,0);
+ if(prevV!==null&&(prevV!==v||prevMode!==mode)){
+  document.body.dataset.dir=v==="home"&&prevV==="home"?(mode==="detail"?"fwd":"back"):"";
+  const el=v==="home"?$("v-home").querySelector(mode==="detail"?".main":".side"):$("v-"+v);
+  if(el){el.classList.remove("enter");void el.offsetWidth;el.classList.add("enter")}
+ }
+ prevV=v;prevMode=mode;
 }
 addEventListener("hashchange",route);
 
