@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="assets/nav.css">
 <style>
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-@media(min-width:900px){.layout{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}.side{position:sticky;top:70px}}
+.main{max-width:900px;width:100%;margin:0 auto}
 .side,.main{display:grid;gap:12px}
 .card h2{font-size:22px;line-height:1.25;margin:2px 0 6px}
 .list{margin:0 -8px}
@@ -57,10 +57,10 @@ summary::-webkit-details-marker{display:none}
 .view[hidden]{display:none!important}
 .stackv{display:grid;gap:12px;max-width:860px}
 .h3{font-size:18px;margin:2px 0 10px}
-.back{display:none;font-size:30px;line-height:1;color:var(--ink2);text-decoration:none;padding:0 6px 4px 0}
+body[data-mode=list] #v-home .main{display:none!important}body[data-mode=detail] #v-home .side{display:none!important}
+.back{display:block;font-size:30px;line-height:1;color:var(--ink2);text-decoration:none;padding:0 6px 4px 0}
 @media(max-width:899px){
- body[data-mode=list] #v-home .main{display:none}
- body[data-mode=detail] #v-home .side{display:none}
+
  .back{display:block}
 }
 .rank{display:grid;grid-template-columns:36px minmax(0,64px) minmax(0,1fr) 78px;gap:10px;align-items:center;padding:7px 0;cursor:pointer}
@@ -143,24 +143,48 @@ summary::-webkit-details-marker{display:none}
 .kw input{font-size:16px;min-height:42px;border:0;border-radius:12px;background:var(--soft);padding:0 10px;color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .adminlink{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;text-decoration:none}.adminlink b{display:block;font-size:17px}.adminlink>span:last-child{font-size:24px;color:var(--mute)}
+.side{display:grid;gap:12px}
+.dhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 4px 0}
+.dhead h2{font-size:clamp(26px,5vw,34px);line-height:1.1;margin:2px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,46%),1fr));gap:10px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow);min-width:0}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile .top{display:flex;align-items:center;gap:8px;min-width:0}
+.tile .top img{width:34px;height:34px;flex:none}
+.tile .top b{font-size:15px;line-height:1.2;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .top small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .p{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:4px}
+.tile .p small{font-size:12px;color:var(--mute);font-weight:600;margin-left:2px}
+.tile .pills{margin-top:2px;gap:4px}.tile .pill{font-size:12px;padding:1px 6px}
+.tile svg{width:100%;height:34px;margin-top:4px}
+.tile .v{font-size:12px;color:var(--mute)}
+.tile.empty{cursor:default;grid-column:1/-1;color:var(--mute);font-size:14px;line-height:1.6}
+.star{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
+.star svg{width:26px;height:26px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}
+.star[aria-pressed=true] svg{fill:#f5b400;stroke:#f5b400}
+.star:focus-visible{outline:2px solid var(--accent)}
+dialog{border:0;border-radius:24px;padding:0;background:var(--bg);color:var(--ink);width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+.dlg{padding:16px 18px 20px;display:block}
+.ipk{margin:8px 0}.ipk b{display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:4px}.ipk b img{width:22px;height:22px}
+.ipk .chiprow{flex-wrap:wrap;overflow:visible}
+.ipk .chiprow button[aria-pressed=true]{background:var(--accent);color:#fff}
 </style>
 </head>
 <body>
 <header class="appbar"><div class="in"><a class="brand" href="index.html"><i></i>과수 관측</a><nav id="tabs"></nav><span class="upd" id="upd"></span></div></header>
 <main class="page layout view" id="v-home">
  <div class="side">
-  <div class="card">
-   <div class="eyebrow" id="listDate">가락시장 · 원/kg</div>
-   <h2>오늘의 과일 시세</h2>
-   <div class="list" id="cards" role="group" aria-label="품목 선택"></div>
-  </div>
+  <div class="dhead"><span><span class="eyebrow" id="listDate">가락시장 · 원/kg</span><h2>대시보드</h2></span><button class="btn" id="grpEdit" type="button">그룹 편집</button></div>
+  <div class="chiprow" id="grpBar" role="group" aria-label="그룹"></div>
+  <div class="tiles" id="cards"></div>
   <div class="card"><div class="eyebrow">이번 주 한 줄</div><div class="line1" id="oneLine"></div><div class="news" id="newsHome"></div></div>
   <p class="sample" id="sampleBar" hidden>지금 보이는 숫자는 예시입니다. 인증키를 넣으면 가락시장 실제 자료로 바뀝니다.</p>
  </div>
  <div class="main" id="detail">
   <div class="card">
    <div class="pick"><div class="chiprow" id="fruitBar" role="group" aria-label="품목"></div><div class="chiprow" id="varBar" role="group" aria-label="품종"></div></div>
-   <div class="hero-top"><a class="back" href="#home" aria-label="시세 목록으로">‹</a><img class="ava" id="heroImg" alt=""><div class="t"><b id="heroName">불러오는 중…</b><span class="eyebrow" id="period"></span></div></div>
+   <div class="hero-top"><a class="back" href="#home" aria-label="시세 목록으로">‹</a><img class="ava" id="heroImg" alt=""><div class="t"><b id="heroName">불러오는 중…</b><span class="eyebrow" id="period"></span></div><button class="star" id="favBtn" type="button" aria-pressed="false" aria-label="즐겨찾기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></svg></button></div>
    <div class="big" id="bigPrice">–</div>
    <div class="eyebrow" id="boxLine"></div>
    <div class="pills" id="pricePills"></div>
@@ -260,6 +284,22 @@ summary::-webkit-details-marker{display:none}
   <p class="eyebrow" style="margin:8px 0 0">바꾼 뒤 위의 "설정 저장"을 누르세요.</p></div>
 </main>
 
+<dialog id="grpDlg" aria-labelledby="grpDlgT">
+ <form method="dialog" class="dlg">
+  <div class="dhead"><h2 id="grpDlgT" style="margin:0">그룹 편집</h2><button class="btn" value="close" type="submit">닫기</button></div>
+  <div class="field"><div class="flabel">편집할 그룹</div><div class="chiprow" id="dGrp"></div></div>
+  <div class="two" style="align-items:end"><label class="inp"><span>새 그룹 이름</span><input id="newGrp" maxlength="20" placeholder="예: 경북 사과, 수출 품목"></label><button class="btn primary" id="addGrp" type="button">그룹 만들기</button></div>
+  <div class="btns" id="grpOps"></div>
+  <div class="flabel" style="margin-top:12px">이 그룹에 넣을 품목·품종 <span class="eyebrow">누르면 넣고 빼기</span></div>
+  <div id="itemPick"></div>
+  <details style="margin-top:12px"><summary>다른 기기·동료와 나누기</summary>
+   <p class="eyebrow">즐겨찾기와 그룹은 이 기기에 저장됩니다. 코드를 복사해 다른 휴대폰·PC에 붙여 넣으면 똑같이 옮겨집니다.</p>
+   <div class="btns"><button class="btn" id="grpCopy" type="button">내 그룹 코드 복사</button></div>
+   <label class="inp"><span>받은 코드 붙여넣기</span><textarea id="grpCode" rows="3" style="font:inherit;font-size:14px;border:0;border-radius:12px;background:var(--soft);padding:10px;color:var(--ink)"></textarea></label>
+   <div class="btns"><button class="btn primary" id="grpImport" type="button">가져오기 (합치기)</button></div>
+  </details>
+ </form>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 <script src="assets/nav.js"></script>
 <script>
@@ -398,24 +438,64 @@ function spark(bs,up){
  if(bs.length<2)return"<span></span>";
  const ps=bs.map(b=>b.p),mn=Math.min(...ps),mx=Math.max(...ps),W=60,H=28;
  const pts=ps.map((p,i)=>`${(i/(ps.length-1)*W).toFixed(1)},${(H-3-(p-mn)/((mx-mn)||1)*(H-6)).toFixed(1)}`).join(" ");
- return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--${up?"up":"down"})" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+ return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--${up?"up":"down"})" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
+/* ── 대시보드·즐겨찾기·그룹 ── */
+st.fav??=[];st.groups??=[];st.grp??="all";
+const keyOf=(id,v)=>`${id}|${v||""}`;
+const parseKey=k=>{const [id,v]=k.split("|");return[id,v||""]};
+const fruitOf=id=>FRUITS.find(f=>f[0]===id);
+function groupItems(g){if(g==="all")return FRUITS.map(f=>keyOf(f[0],""));if(g==="fav")return st.fav;const x=st.groups[+g.slice(1)];return x?x.items:[]}
+function tile(k){
+ const [id,v]=parseKey(k),f=fruitOf(id);if(!f)return"";const [,name,box]=f;
+ const bs=buckets(id,v,"week",26),b=bs.at(-1),py=b&&pct(b.p,b.py),pn=b&&pct(b.p,b.pn);
+ return`<button type="button" class="tile" data-k="${esc(k)}"><span class="top"><img src="${IMG(id)}" alt=""><span><b>${name}${v?" "+esc(vn(v)):""}</b><small>${b?`${+ds(b.s).slice(5,7)}.${+ds(b.s).slice(8)}~${+ds(Math.min(b.e,lastDay())).slice(5,7)}.${+ds(Math.min(b.e,lastDay())).slice(8)}${b.partial?" 진행 중":""}`:"자료 없음"}</small></span></span>
+  <span class="p">${b?fmt(b.p):"–"}<small>원/kg</small></span><span class="v">${b?`${box}kg ${fmt(b.p*box/1e4,1)}만원 · 거래 ${fmt(b.v/1000,0)}톤`:""}</span>
+  <span class="pills">${pill("전년",py)}${pill("평년",pn)}</span>${spark(bs,(py??0)>=0).replace('viewBox="0 0 60 28"','viewBox="0 0 60 28" preserveAspectRatio="none"')}</button>`}
 function renderList(){
- const latest=[];
- $("cards").innerHTML=FRUITS.map(([id,name,box])=>{
-  const v=(st.vsel||{})[id]||"",bs=buckets(id,v,"week",26),b=bs.at(-1);if(b)latest.push([name,b]);
-  const py=b&&pct(b.p,b.py);
-  return`<button type="button" class="row" data-f="${id}" aria-pressed="${st.fruit===id}"><img class="ava" src="${IMG(id)}" alt="" loading="lazy">
-   <span><div class="nm">${name}${v?` <span class="eyebrow">${esc(vn(v))}</span>`:""}</div><div class="sub">${b?`평년 ${pctTxt(pct(b.p,b.pn))} · ${box}kg ${fmt(b.p*box/1e4,1)}만원`:"자료 없음"}</div></span>
-   ${spark(bs,(py??0)>=0)}<span class="pr">${b?fmt(b.p):"–"}<small class="${dir(py)}">전년 ${pctTxt(py)}</small></span></button>`}).join("");
+ if(st.grp!=="all"&&st.grp!=="fav"&&!st.groups[+st.grp.slice(1)])st.grp="all";
+ const chips=[["fav","★ 즐겨찾기"],...st.groups.map((g,i)=>["g"+i,g.name]),["all","전체 품목"]];
+ $("grpBar").innerHTML=chips.map(([k,t])=>`<button type="button" data-g="${k}" aria-pressed="${st.grp===k}">${esc(t)}</button>`).join("");
+ const items=groupItems(st.grp);
+ $("cards").innerHTML=items.length?items.map(tile).join(""):`<div class="tile empty">${st.grp==="fav"?"아직 즐겨찾기가 없습니다. 품목 상세 화면 오른쪽 위 ☆를 누르면 여기에 모입니다.":"이 그룹은 비어 있습니다. 그룹 편집에서 품목·품종을 넣어 주세요."}</div>`;
+ const latest=FRUITS.map(([id,name])=>[name,buckets(id,"","week",1).at(-1)]).filter(x=>x[1]);
  const last=Math.max(...latest.map(x=>x[1].e));
- if(isFinite(last)){const d=ds(last);$("listDate").textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일까지 · 이번 주 평균 · 원/kg`}
- // 한 줄 요약: 평년 대비 가장 비싼·싼 품목
+ if(isFinite(last)){const d=ds(last);$("listDate").textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일까지 · 이번 주 평균 · 가락시장`}
  const w=latest.map(([n,b])=>[n,pct(b.p,b.pn)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
  if(w.length){const hi=w.filter(x=>x[1]>=5).slice(0,2),lo=w.filter(x=>x[1]<=-5).slice(-2);
   const j=a=>a.map(x=>x[0]).join("·"),eun=a=>{const c=a.at(-1)[0].at(-1).charCodeAt(0)-44032;return c>=0&&c%28?"은":"는"};
   $("oneLine").textContent=(hi.length?`${j(hi)}${eun(hi)} 평년보다 크게 비싸고`:"대부분 평년과 비슷하고")+(lo.length?`, ${j(lo)}${eun(lo)} 평년보다 쌉니다.`:", 평년보다 크게 싼 품목은 없습니다.")}
 }
+$("grpBar").onclick=e=>{const b=e.target.closest("button");if(b){st.grp=b.dataset.g;save();renderList()}};
+$("cards").onclick=e=>{const t=e.target.closest(".tile[data-k]");if(!t)return;const [id,v]=parseKey(t.dataset.k);st.vsel??={};st.vsel[id]=v;if(location.hash==="#fruit-"+id)route();else location.hash="fruit-"+id};
+$("favBtn").onclick=()=>{const k=keyOf(st.fruit,st.variety),i=st.fav.indexOf(k);if(i>=0)st.fav.splice(i,1);else st.fav.push(k);save();syncFav();toast(i>=0?"즐겨찾기에서 뺐습니다":"즐겨찾기에 넣었습니다")};
+function syncFav(){$("favBtn").setAttribute("aria-pressed",st.fav.includes(keyOf(st.fruit,st.variety)))}
+/* 그룹 편집 */
+let eg="fav";
+function varsOf(id){const t={};for(const r of (store[id]?.rows||[]).slice(-400))for(const [k,v] of Object.entries(r[3]||{}))t[k]=(t[k]||0)+v[0];return Object.keys(t).sort((a,b)=>t[b]-t[a])}
+function renderDlg(){
+ if(eg!=="fav"&&!st.groups[+eg.slice(1)])eg="fav";
+ $("dGrp").innerHTML=[["fav","★ 즐겨찾기"],...st.groups.map((g,i)=>["g"+i,g.name])].map(([k,t])=>`<button type="button" data-g="${k}" aria-pressed="${eg===k}">${esc(t)}</button>`).join("");
+ $("grpOps").innerHTML=eg==="fav"?"":`<button class="btn" type="button" data-op="ren">이름 바꾸기</button><button class="btn" type="button" data-op="up">앞으로</button><button class="btn" type="button" data-op="del">그룹 삭제</button>`;
+ const cur=groupItems(eg);
+ $("itemPick").innerHTML=FRUITS.map(([id,name])=>`<div class="ipk"><b><img src="${IMG(id)}" alt="">${name}</b><div class="chiprow">${["",...varsOf(id)].map(v=>`<button type="button" data-k="${esc(keyOf(id,v))}" aria-pressed="${cur.includes(keyOf(id,v))}">${v?esc(vn(v)):"전체"}</button>`).join("")}</div></div>`).join("");
+}
+$("grpEdit").onclick=()=>{eg=st.grp==="all"?"fav":st.grp;renderDlg();$("grpDlg").showModal()};
+$("grpDlg").addEventListener("close",()=>{save();renderList()});
+$("dGrp").onclick=e=>{const b=e.target.closest("button");if(b){eg=b.dataset.g;renderDlg()}};
+$("addGrp").onclick=()=>{const n=$("newGrp").value.trim();if(!n)return toast("그룹 이름을 넣어 주세요");st.groups.push({name:n,items:[]});eg="g"+(st.groups.length-1);st.grp=eg;$("newGrp").value="";save();renderDlg()};
+$("grpOps").onclick=e=>{const b=e.target.closest("[data-op]");if(!b)return;const i=+eg.slice(1),g=st.groups[i];
+ if(b.dataset.op==="ren"){const inp=$("newGrp");if(!inp.value.trim()){inp.value=g.name;inp.focus();return toast("위 칸에서 이름을 고친 뒤 다시 누르세요")}g.name=inp.value.trim();inp.value=""}
+ else if(b.dataset.op==="up"&&i>0){[st.groups[i-1],st.groups[i]]=[st.groups[i],st.groups[i-1]];eg="g"+(i-1)}
+ else if(b.dataset.op==="del"){if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="정말 삭제";return}st.groups.splice(i,1);eg="fav";if(st.grp==="g"+i)st.grp="all"}
+ save();renderDlg()};
+$("itemPick").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const arr=eg==="fav"?st.fav:st.groups[+eg.slice(1)].items,k=b.dataset.k,i=arr.indexOf(k);if(i>=0)arr.splice(i,1);else arr.push(k);b.setAttribute("aria-pressed",i<0);save()};
+$("grpCopy").onclick=async()=>{const code="KREI1."+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({fav:st.fav,groups:st.groups}))));try{await navigator.clipboard.writeText(code);toast("코드를 복사했습니다")}catch(e){$("grpCode").value=code;toast("아래 칸의 코드를 직접 복사해 주세요")}};
+$("grpImport").onclick=()=>{try{const c=$("grpCode").value.trim().replace(/^KREI1\./,"");const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c),x=>x.charCodeAt(0))));
+ const ok=k=>typeof k==="string"&&/^[a-z]+\|/.test(k)&&fruitOf(k.split("|")[0]);
+ for(const k of (j.fav||[]).filter(ok))if(!st.fav.includes(k))st.fav.push(k);
+ for(const g of (j.groups||[])){if(!g||typeof g.name!=="string")continue;const items=(g.items||[]).filter(ok).slice(0,60),ex=st.groups.find(x=>x.name===g.name);if(ex){for(const k of items)if(!ex.items.includes(k))ex.items.push(k)}else st.groups.push({name:g.name.slice(0,20),items})}
+ $("grpCode").value="";save();renderDlg();toast("가져왔습니다")}catch(e){toast("코드를 읽을 수 없습니다")}};
 function niceStep(r){const p=10**Math.floor(Math.log10(r||1)),f=r/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 function drawChart(svgId,tipId,lgId,bs,kind){
  const svg=$(svgId),tip=$(tipId),W=svg.clientWidth||600,H=svg.clientHeight||230,u=st.unit;
@@ -470,7 +550,7 @@ function render(){
  $("fruitBar").innerHTML=FRUITS.map(([fid,fn])=>`<button type="button" data-f="${fid}" aria-pressed="${fid===id}"><img src="${IMG(fid)}" alt="">${fn}</button>`).join("");
  $("varBar").innerHTML=`<button type="button" data-v="" aria-pressed="${!st.variety}">전체</button>`+vars.map(v=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===st.variety}">${esc(vn(v))}</button>`).join("");
  renderList();
- $("heroImg").src=IMG(id);
+ $("heroImg").src=IMG(id);syncFav();
  cur=buckets(id,st.variety,u,+st.span);
  const b=cur.at(-1),prev=cur.at(-2);
  $("heroName").textContent=name+(st.variety?` · ${vn(st.variety)}`:"");
@@ -656,7 +736,7 @@ function route(){
  scrollTo(0,0);
 }
 addEventListener("hashchange",route);
-$("cards").onclick=e=>{const c=e.target.closest(".row");if(!c)return;if(location.hash==="#fruit-"+c.dataset.f)route();else location.hash="fruit-"+c.dataset.f};
+
 
 load();
 }
