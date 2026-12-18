@@ -70,7 +70,7 @@ dialog[open]{animation:dlg 0.4s cubic-bezier(.2,.8,.2,1)}
 .tip b{display:block;margin-bottom:2px}
 .volnum{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
 .volnum small{font-size:15px;color:var(--mute);font-weight:600;margin-left:3px}
-.vrow{display:grid;grid-template-columns:minmax(0,96px) minmax(0,1fr) 64px 46px;gap:10px;align-items:center;padding:7px 0;font-size:14px}
+.vrow{display:grid;grid-template-columns:minmax(0,124px) minmax(0,1fr) 64px 46px;gap:10px;align-items:center;padding:7px 0;font-size:14px}
 .vrow .track{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.vrow .track span{display:block;height:100%;border-radius:5px;background:var(--accent)}
 .vrow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.vrow .s{text-align:right;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
 details summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:700;font-size:17px}
@@ -159,6 +159,7 @@ body[data-mode=list] #v-home .main{display:none!important}body[data-mode=detail]
 .lkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .lkrow>span{display:flex;flex-direction:column}.lkrow img{width:28px;height:28px;margin-right:8px}
 .lkfr{border-top:1px solid var(--line);padding:8px 0}.lkfr .lkrow{border:0;padding:4px 0}.lkfr .vchips{display:flex;flex-wrap:wrap;gap:6px;padding-left:36px}
+.vchips button img{width:20px;height:20px;margin:-2px 4px -2px -4px;vertical-align:middle}
 .vchips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;color:inherit}
 .vchips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .lkord{font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
@@ -391,6 +392,9 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 {
 const FRUITS=[["apple","사과",10],["pear","배",15],["grape","포도",2],["peach","복숭아",4.5],["mandarin","감귤",5],["sweetpers","단감",10]];
 const IMG=id=>`assets/fruits/${id}.png`;
+/* 품종 아이콘: 이름에 들어 있는 낱말로 찾고, 없으면 품목 아이콘 */
+const VICON={"apple": [["fuji", ["후지", "부사"]], ["hongro", ["홍로"]], ["tsugaru", ["쓰가루", "아오리"]], ["shinano", ["시나노골드", "골드"]], ["gamhong", ["감홍"]]], "pear": [["singo", ["신고"]], ["wonhwang", ["원황"]], ["hwasan", ["화산"]], ["chuhwang", ["추황"]]], "grape": [["shine", ["샤인", "머스캣", "마스캇"]], ["campbell", ["캠벨"]], ["kyoho", ["거봉"]], ["mba", ["MBA", "베일리"]], ["delaware", ["델라웨어"]]], "peach": [["baekdo", ["백도"]], ["hwangdo", ["황도"]], ["cheondo", ["천도"]], ["daeguk", ["대극천"]]], "mandarin": [["noji", ["노지", "온주"]], ["house", ["하우스"]], ["hallabong", ["한라봉"]], ["redhyang", ["레드향"]], ["cheonhye", ["천혜향"]], ["hwanggeum", ["황금향"]]], "sweetpers": [["buyu", ["부유"]], ["charang", ["차랑"]], ["taechu", ["태추"]], ["seochon", ["서촌"]]]};
+const VIMG=(id,v)=>{if(v){const n=String(v).toUpperCase();for(const [slug,kw] of VICON[id]||[])if(kw.some(k=>n.includes(k.toUpperCase())))return`assets/fruits/v/${id}-${slug}.png`}return IMG(id)};
 const ALIAS={"후지":"부사(후지)","쓰가루":"아오리(쓰가루)"};
 const vn=k=>ALIAS[k]||k;
 const $=id=>document.getElementById(id);
@@ -534,7 +538,7 @@ function groupItems(g){if(g==="all")return FRUITS.map(f=>keyOf(f[0],""));if(g===
 function tile(k,i=0){
  const [id,v]=parseKey(k),f=fruitOf(id);if(!f)return"";const [,name,box]=f;
  const bs=buckets(id,v,"week",26),b=bs.at(-1),py=b&&pct(b.p,b.py),pn=b&&pct(b.p,b.pn);
- return`<button type="button" class="tile" style="--i:${i}" data-k="${esc(k)}"><span class="top"><img src="${IMG(id)}" alt=""><span><b>${name}${v?" "+esc(vn(v)):""}</b><small>${b?`${+ds(b.s).slice(5,7)}.${+ds(b.s).slice(8)}~${+ds(Math.min(b.e,lastDay())).slice(5,7)}.${+ds(Math.min(b.e,lastDay())).slice(8)}${b.partial?" 진행 중":""}`:"자료 없음"}</small></span></span>
+ return`<button type="button" class="tile" style="--i:${i}" data-k="${esc(k)}"><span class="top"><img src="${VIMG(id,v)}" alt=""><span><b>${name}${v?" "+esc(vn(v)):""}</b><small>${b?`${+ds(b.s).slice(5,7)}.${+ds(b.s).slice(8)}~${+ds(Math.min(b.e,lastDay())).slice(5,7)}.${+ds(Math.min(b.e,lastDay())).slice(8)}${b.partial?" 진행 중":""}`:"자료 없음"}</small></span></span>
   <span class="p">${b?fmt(b.p):"–"}<small>원/kg</small></span><span class="v">${b?`${box}kg ${fmt(b.p*box/1e4,1)}만원 · 거래 ${fmt(b.v/1000,0)}톤`:""}</span>
   <span class="pills">${pill("전년",py)}${pill("평년",pn)}</span>${spark(bs,(py??0)>=0).replace('viewBox="0 0 60 28"','viewBox="0 0 60 28" preserveAspectRatio="none"')}</button>`}
 function renderList(){
@@ -564,7 +568,7 @@ function renderDlg(){
  $("dGrp").innerHTML=[["fav","★ 즐겨찾기"],...st.groups.map((g,i)=>["g"+i,g.name])].map(([k,t])=>`<button type="button" data-g="${k}" aria-pressed="${eg===k}">${esc(t)}</button>`).join("");
  $("grpOps").innerHTML=eg==="fav"?"":`<button class="btn" type="button" data-op="ren">이름 바꾸기</button><button class="btn" type="button" data-op="up">앞으로</button><button class="btn" type="button" data-op="del">그룹 삭제</button>`;
  const cur=groupItems(eg);
- $("itemPick").innerHTML=FRUITS.map(([id,name])=>`<div class="ipk"><b><img src="${IMG(id)}" alt="">${name}</b><div class="chiprow">${["",...varsOf(id)].map(v=>`<button type="button" data-k="${esc(keyOf(id,v))}" aria-pressed="${cur.includes(keyOf(id,v))}">${v?esc(vn(v)):"전체"}</button>`).join("")}</div></div>`).join("");
+ $("itemPick").innerHTML=FRUITS.map(([id,name])=>`<div class="ipk"><b><img src="${IMG(id)}" alt="">${name}</b><div class="chiprow">${["",...varsOf(id)].map(v=>`<button type="button" data-k="${esc(keyOf(id,v))}" aria-pressed="${cur.includes(keyOf(id,v))}">${v?`<img src="${VIMG(id,v)}" alt="">`+esc(vn(v)):"전체"}</button>`).join("")}</div></div>`).join("");
 }
 $("grpEdit").onclick=()=>{eg=st.grp==="all"?"fav":st.grp;renderDlg();$("grpDlg").showModal()};
 $("grpDlg").addEventListener("close",()=>{save();renderList()});
@@ -637,9 +641,9 @@ function render(){
  const vars=Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
  st.vsel??={};st.variety=st.vsel[id]||"";if(st.variety&&!vars.includes(st.variety))st.variety=st.vsel[id]="";
  $("fruitBar").innerHTML=FRUITS.map(([fid,fn])=>`<button type="button" data-f="${fid}" aria-pressed="${fid===id}"><img src="${IMG(fid)}" alt="">${fn}</button>`).join("");
- $("varBar").innerHTML=`<button type="button" data-v="" aria-pressed="${!st.variety}">전체</button>`+vars.map(v=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===st.variety}">${esc(vn(v))}</button>`).join("");
+ $("varBar").innerHTML=`<button type="button" data-v="" aria-pressed="${!st.variety}">전체</button>`+vars.map(v=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===st.variety}"><img src="${VIMG(id,v)}" alt="">${esc(vn(v))}</button>`).join("");
  renderList();
- $("heroImg").src=IMG(id);syncFav();
+ $("heroImg").src=VIMG(id,st.variety);syncFav();
  cur=buckets(id,st.variety,u,+st.span);
  const b=cur.at(-1),prev=cur.at(-2);
  $("heroName").textContent=name+(st.variety?` · ${vn(st.variety)}`:"");
@@ -658,7 +662,7 @@ function render(){
  let vh="";
  if(b){const agg={};for(const r of rows){const n=dn(r[0]);if(n<b.s||n>b.e)continue;for(const [k,v] of Object.entries(r[3]||{})){agg[k]??=[0,0];agg[k][0]+=v[0];agg[k][1]+=v[1]}}
   const list=Object.entries(agg).sort((a,c)=>c[1][0]-a[1][0]),tk=list.reduce((s,x)=>s+x[1][0],0),mx=list[0]?.[1][0]||1;
-  vh=list.map(([k,[kg,amt]])=>`<div class="vrow"><span class="nm" style="font-size:14px">${esc(vn(k))}</span><span class="track"><span style="width:${(kg/mx*100).toFixed(1)}%"></span></span><span class="n">${fmt(amt/kg)}원</span><span class="s">${fmt(kg/tk*100,0)}%</span></div>`).join("");
+  vh=list.map(([k,[kg,amt]])=>`<div class="vrow"><span class="nm" style="font-size:14px;display:flex;align-items:center;gap:6px"><img src="${VIMG(id,k)}" alt="" style="width:22px;height:22px;flex:none">${esc(vn(k))}</span><span class="track"><span style="width:${(kg/mx*100).toFixed(1)}%"></span></span><span class="n">${fmt(amt/kg)}원</span><span class="s">${fmt(kg/tk*100,0)}%</span></div>`).join("");
   $("varTitle").textContent=`품종별 · ${longLabel(b,u)}`}
  $("varList").innerHTML=vh||`<p class="eyebrow">자료 없음</p>`;
  $("tbl").innerHTML=`<thead><tr><th>기간</th><th>원/kg</th><th>전년</th><th>평년</th><th>전년비</th><th>평년비</th><th>거래량(톤)</th><th>전년</th><th>평년</th><th>전년비</th></tr></thead><tbody>`+
@@ -801,7 +805,7 @@ function renderLock(){
  $("lkItems").innerHTML=FRUITS.map(([id,name])=>{const k=keyOf(id,""),i=LK.items.indexOf(k);
   const vs=[...new Set([...LK.items,...st.fav].map(parseKey).filter(([f,v])=>f===id&&v).map(x=>x[1]).concat(varsOf(id).slice(0,6)))];
   return`<div class="lkfr"><div class="lkrow"><span style="flex-direction:row;align-items:center"><img src="${IMG(id)}" alt=""><b>${name}</b>${i>=0?`<span class="lkord">${i+1}</span>`:""}</span><label class="sw"><input type="checkbox" data-lk="${esc(k)}"${i>=0?" checked":""} aria-label="${name} 전체"><span></span></label></div>
-  ${vs.length?`<div class="vchips">${vs.map(v=>{const kk=keyOf(id,v),j=LK.items.indexOf(kk);return`<button type="button" data-lk="${esc(kk)}" aria-pressed="${j>=0}">${esc(vn(v))}${j>=0?` ${j+1}`:""}</button>`}).join("")}</div>`:""}</div>`}).join("");
+  ${vs.length?`<div class="vchips">${vs.map(v=>{const kk=keyOf(id,v),j=LK.items.indexOf(kk);return`<button type="button" data-lk="${esc(kk)}" aria-pressed="${j>=0}"><img src="${VIMG(id,v)}" alt="">${esc(vn(v))}${j>=0?` ${j+1}`:""}</button>`}).join("")}</div>`:""}</div>`}).join("");
  const it=lkNames();$("wgOut").value=it.join(", ");$("wgOut").placeholder="비워 두면 6개 품목 전체";
 }
 let lkTimer=null;
@@ -857,7 +861,7 @@ fetch("data/news.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{
 const naverUrl=q=>"https://search.naver.com/search.naver?where=news&sort=1&query="+encodeURIComponent(q);
 function ago(iso){const m=(Date.now()-new Date(iso))/6e4;if(m<60)return`${Math.max(1,Math.round(m))}분 전`;if(m<1440)return`${Math.round(m/60)}시간 전`;const d=Math.round(m/1440);return d<8?`${d}일 전`:iso.slice(5,10).replace("-","/")}
 const safeUrl=u=>/^https?:\/\//.test(u||"")?u:"#";
-const item=(n,fid,tag)=>`<a class="it" href="${esc(safeUrl(n.u))}" target="_blank" rel="noopener"><img src="${IMG(fid)}" alt=""><span><b>${tag?`<span class="tag">${esc(tag)}</span>`:""}${esc(n.t)}</b><div class="meta">${esc(n.s||"")} · ${esc(ago(n.at))}</div></span></a>`;
+const item=(n,fid,tag)=>`<a class="it" href="${esc(safeUrl(n.u))}" target="_blank" rel="noopener"><img src="${VIMG(fid,tag)}" alt=""><span><b>${tag?`<span class="tag">${esc(tag)}</span>`:""}${esc(n.t)}</b><div class="meta">${esc(n.s||"")} · ${esc(ago(n.at))}</div></span></a>`;
 function renderNews(){
  const has=NEWS&&NEWS.items&&Object.values(NEWS.items).some(a=>a.length);
  // 시세 화면: 전 품목 최신 4건
