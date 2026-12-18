@@ -30,13 +30,22 @@ URL = "https://openapi.naver.com/v1/search/news.json"
 # 품목별 검색어. 제목이나 요약에 must 단어 중 하나가 있어야 남깁니다 (동음이의어 '배' 걸러내기).
 TOPICS = {
     "apple": {"q": ["사과 가격", "사과 출하", "사과 작황"], "must": ["사과"]},
-    "pear": {"q": ["배 가격 과일", "신고배", "배 출하 과수"], "must": ["신고", "배값", "배 가격", "배 출하", "배 작황", "배 농가", "사과·배", "사과와 배", "과일 배"]},
+    "pear": {"q": ["배 가격 과일", "신고배", "배 출하 과수"], "must": ["신고배", "나주배", "배값", "배 가격", "배 출하", "배 작황", "배 농가", "배 재배", "배 수출", "배 과원", "사과·배", "사과와 배", "과일 배", "·배·", "배·"]},
     "grape": {"q": ["포도 가격", "샤인머스캣 가격"], "must": ["포도", "샤인머스캣", "캠벨"]},
     "peach": {"q": ["복숭아 가격", "복숭아 출하"], "must": ["복숭아"]},
     "mandarin": {"q": ["감귤 가격", "만감류 가격"], "must": ["감귤", "귤", "한라봉", "레드향", "천혜향", "만감"]},
     "sweetpers": {"q": ["단감 가격", "단감 출하"], "must": ["단감", "감 가격"]},
 }
 KEEP_DAYS = 30
+# 쇼핑몰 상품, 번역 기사, 블로그는 뺍니다.
+BLOCK_SRC = re.compile(r"toss\.im|vietnam\.vn|blog|cafe|coupang|11st|gmarket|auction|ssg\.com|kurly", re.I)
+BLOCK_TITLE = re.compile(r"\d+\s*(kg|g|ml)\s*,|\d+\s*박스|\d+\s*개입|블로그", re.I)
+
+
+def ok(row: dict, must: list[str]) -> bool:
+    text = row["t"] + " " + row.get("d", "")
+    return (any(m in text for m in must) and not BLOCK_SRC.search(row.get("s", "") + " " + (row.get("u") or ""))
+            and not BLOCK_TITLE.search(row["t"]))
 PER_FRUIT = 12
 
 
@@ -103,6 +112,8 @@ def main():
     for fid, t in TOPICS.items():
         seen, rows = set(), []
         for it in old.get("items", {}).get(fid, []):
+            if not ok(it, t["must"]):
+                continue
             rows.append(it)
             seen.add(re.sub(r"\W", "", it["t"])[:30])
         for q, (ename, fn) in [(q, e) for q in t["q"] for e in engines]:
@@ -114,15 +125,15 @@ def main():
                 continue
             for it in got:
                 title, desc = clean(it.get("title")), clean(it.get("description"))
-                if not any(m in title + " " + desc for m in t["must"]):
-                    continue
                 key = re.sub(r"\W", "", title)[:30]
                 if key in seen:
                     continue
                 seen.add(key)
                 d = email.utils.parsedate_to_datetime(it["pubDate"]).astimezone(KST)
                 link = it.get("originallink") or it.get("link")
-                rows.append({"t": title, "d": desc[:160], "u": link, "n": it.get("link"), "s": it.get("press") or source_of(link), "at": d.isoformat(timespec="minutes")})
+                row = {"t": title, "d": desc[:160], "u": link, "n": it.get("link"), "s": it.get("press") or source_of(link), "at": d.isoformat(timespec="minutes")}
+                if ok(row, t["must"]):
+                    rows.append(row)
         rows = [r for r in rows if dt.datetime.fromisoformat(r["at"]) >= cutoff]
         rows.sort(key=lambda r: r["at"], reverse=True)
         out[fid] = rows[:PER_FRUIT]
