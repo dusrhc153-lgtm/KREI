@@ -1,0 +1,174 @@
+"""서울시농수산식품공사(가락시장) 오픈데이터: 법인별 경락가(dataid=data12)를 받아 data/garak/ 에 저장합니다.
+
+인증: 공사에서 받은 아이디·비밀번호를 GitHub Secrets GARAK_ID, GARAK_PW 에 넣습니다(관리자 메뉴 → 인증키).
+      비밀번호는 로그·파일 어디에도 남기지 않습니다.
+호출: http://www.garak.co.kr/homepage/publicdata/dataJsonOpen.do
+      ?id=&passwd=&dataid=data12&pagesize=&pageidx=&portal.templet=false&s_date=YYYYMMDD&s_bubin=&s_pummok=&s_sangi=
+법인: 서울청과 11000101, 농협(공) 11000102, 중앙청과 11000103, 동부팜청과 11000104, 한국청과 11000105, 대아청과 11000106
+
+처음 실행하면 응답 모양을 data/garak/_probe.json 에 남깁니다(값 예시와 필드 이름만, 인증 정보 없음).
+받은 거래는 data/garak/<품목>/<YYYY-MM>.json 에 날짜별로 그대로(필드 이름 → 값) 저장합니다.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from status import config, record  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "data" / "garak"
+URL = "http://www.garak.co.kr/homepage/publicdata/dataJsonOpen.do"
+KST = dt.timezone(dt.timedelta(hours=9))
+BUBIN = {"11000101": "서울청과", "11000102": "농협", "11000103": "중앙청과", "11000104": "동부팜청과", "11000105": "한국청과", "11000106": "대아청과"}
+FRUITS = {"apple": ["사과"], "pear": ["배"], "grape": ["포도"], "peach": ["복숭아"], "mandarin": ["감귤"], "sweetpers": ["단감"]}
+PAGE = 1000
+calls = 0
+
+
+def get(gid, gpw, date, bubin, pummok, page):
+    global calls
+    q = {"id": gid, "passwd": gpw, "dataid": "data12", "pagesize": PAGE, "pageidx": page, "portal.templet": "false",
+         "s_date": date.strftime("%Y%m%d"), "s_bubin": bubin, "s_pummok": pummok, "s_sangi": ""}
+    req = urllib.request.Request(URL + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "Mozilla/5.0 (KREI-FAIOS)"})
+    last = None
+    for i in range(3):
+        try:
+            calls += 1
+            with urllib.request.urlopen(req, timeout=40) as r:
+                raw = r.read()
+            for enc in ("utf-8", "cp949"):
+                try:
+                    return raw.decode(enc)
+                except UnicodeDecodeError:
+                    pass
+            return raw.decode("utf-8", "replace")
+        except Exception as e:  # 주소에 비밀번호가 있으니 오류 문구만 남김
+            last = type(e).__name__ + ": " + str(getattr(e, "reason", "") or getattr(e, "code", ""))
+            time.sleep(2 + 3 * i)
+    raise RuntimeError(last)
+
+
+def records(obj):
+    """응답 안에서 PUMMOK 이 들어 있는 객체 목록을 찾아 돌려줍니다."""
+    if isinstance(obj, list):
+        if obj and all(isinstance(x, dict) for x in obj) and any("PUMMOK" in {k.upper() for k in x} for x in obj):
+            return obj
+        for x in obj:
+            r = records(x)
+            if r:
+                return r
+    elif isinstance(obj, dict):
+        if "PUMMOK" in {k.upper() for k in obj}:
+            return [obj]
+        for v in obj.values():
+            r = records(v)
+            if r:
+                return r
+    return []
+
+
+def shape(obj, depth=0):
+    if depth > 4:
+        return "…"
+    if isinstance(obj, dict):
+        return {k: shape(v, depth + 1) for k, v in list(obj.items())[:30]}
+    if isinstance(obj, list):
+        return [f"목록 {len(obj)}개", shape(obj[0], depth + 1)] if obj else []
+    return obj if not isinstance(obj, str) or len(obj) < 80 else obj[:80] + "…"
+
+
+def day_fetch(gid, gpw, date, pummok):
+    out = []
+    for code, name in BUBIN.items():
+        seen = set()
+        for page in range(1, 40):
+            txt = get(gid, gpw, date, code, pummok, page)
+            try:
+                rows = records(json.loads(txt))
+            except json.JSONDecodeError:
+                raise RuntimeError("JSON이 아닌 응답: " + txt.strip()[:120].replace(gpw, "***"))
+            key = json.dumps(rows[:2], ensure_ascii=False)
+            if not rows or key in seen:
+                break
+            seen.add(key)
+            for r in rows:
+                r = {k.upper(): v for k, v in r.items()}
+                r["_BUBIN"] = name
+                out.append(r)
+            if len(rows) < PAGE:
+                break
+    return out
+
+
+def main():
+    conf = config().get("garak_official", {})
+    gid, gpw = os.environ.get("GARAK_ID", "").strip(), os.environ.get("GARAK_PW", "").strip()
+    if not gid or not gpw:
+        print("GARAK_ID / GARAK_PW 가 없어 공사 자료는 건너뜁니다. 관리자 메뉴에서 넣어 주세요.")
+        record("garak_official", False, "아이디·비밀번호(GARAK_ID/GARAK_PW)가 없습니다")
+        return
+    if conf.get("enabled") is False:
+        print("관리자 설정에서 공사 자료가 꺼져 있습니다.")
+        record("garak_official", True, "꺼짐(관리자 설정)", enabled=False)
+        return
+    OUT.mkdir(parents=True, exist_ok=True)
+    days = int(os.environ.get("GARAK_DAYS") or conf.get("recent_days", 7))
+    today = dt.datetime.now(KST).date()
+    probe_path = OUT / "_probe.json"
+
+    # 1) 응답 모양 확인 (처음 한 번, 또는 파일이 없을 때)
+    if not probe_path.exists():
+        for back in range(1, 8):
+            d = today - dt.timedelta(days=back)
+            try:
+                txt = get(gid, gpw, d, "11000101", "사과", 1)
+            except RuntimeError as e:
+                print(f"{d} 확인 실패: {e}")
+                continue
+            try:
+                j = json.loads(txt)
+                rows = records(j)
+                probe = {"date": d.isoformat(), "json": True, "shape": shape(j), "fields": sorted({k for r in rows for k in r}), "sample": rows[:3]}
+            except json.JSONDecodeError:
+                probe = {"date": d.isoformat(), "json": False, "text": txt[:600]}
+            raw = json.dumps(probe, ensure_ascii=False, indent=1)
+            probe_path.write_text(raw.replace(gpw, "***").replace(f'"{gid}"', '"***"'), encoding="utf-8")
+            print("응답 모양:", raw.replace(gpw, "***")[:1500])
+            if probe.get("fields"):
+                break
+
+    # 2) 최근 며칠 받기
+    n, fails = 0, []
+    for back in range(days, -1, -1):
+        d = today - dt.timedelta(days=back)
+        for fid, names in FRUITS.items():
+            try:
+                rows = [r for nm in names for r in day_fetch(gid, gpw, d, nm)]
+            except RuntimeError as e:
+                fails.append(f"{d} {fid}: {e}")
+                print(fails[-1])
+                continue
+            mp = OUT / fid / f"{d:%Y-%m}.json"
+            mp.parent.mkdir(parents=True, exist_ok=True)
+            month = json.loads(mp.read_text("utf-8")) if mp.exists() else {}
+            if rows:
+                month[d.isoformat()] = rows
+            else:
+                month.pop(d.isoformat(), None)
+            mp.write_text(json.dumps(dict(sorted(month.items())), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            n += len(rows)
+            print(f"{d} {fid}: {len(rows)}건")
+    record("garak_official", not fails or n > 0, f"거래 {n}건, 호출 {calls}회" + (f", 실패 {len(fails)}: {fails[-1]}" if fails else ""),
+           enabled=True, rows=n, calls=calls)
+
+
+if __name__ == "__main__":
+    main()

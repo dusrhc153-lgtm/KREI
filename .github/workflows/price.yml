@@ -11,7 +11,7 @@ on:
         required: false
         default: ""
       only:
-        description: "all(가격+뉴스) / price / news / push(알림만)"
+        description: "all(가격+뉴스+공사) / price / news / garak(공사 경락가) / push(알림만)"
         required: false
         default: "all"
 
@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: 시세 받기
-        if: ${{ github.event.inputs.only != 'news' && github.event.inputs.only != 'push' }}
+        if: ${{ github.event.inputs.only != 'news' && github.event.inputs.only != 'push' && github.event.inputs.only != 'garak' }}
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           BACKFILL: ${{ github.event.inputs.backfill }}
@@ -42,12 +42,19 @@ jobs:
           else
             python collect/price/fetch.py
           fi
+      - name: 가락시장 공사 법인별 경락가 받기
+        if: ${{ !cancelled() && github.event.inputs.only != 'news' && github.event.inputs.only != 'push' && github.event.inputs.only != 'price' }}
+        continue-on-error: true
+        env:
+          GARAK_ID: ${{ secrets.GARAK_ID }}
+          GARAK_PW: ${{ secrets.GARAK_PW }}
+        run: python collect/garak/fetch_garak.py
       - name: 위젯 요약 만들기
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: python collect/widget/summary.py
       - name: 과일 뉴스 받기
-        if: ${{ !cancelled() && github.event.inputs.only != 'price' && github.event.inputs.only != 'push' }}
+        if: ${{ !cancelled() && github.event.inputs.only != 'price' && github.event.inputs.only != 'push' && github.event.inputs.only != 'garak' }}
         continue-on-error: true
         env:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
@@ -75,7 +82,7 @@ jobs:
         run: |
           git config user.name "fruit-dashboard-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/price data/news.json data/status.json data/widget.json; do [ -e "$f" ] && git add "$f"; done
+          for f in data/price data/garak data/news.json data/status.json data/widget.json; do [ -e "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "가락시장 시세 $(TZ=Asia/Seoul date +%F)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
