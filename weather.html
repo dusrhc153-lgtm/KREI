@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기상 관측자료 | 과수 대시보드</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="assets/nav.css">
+<script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/vendor/xlsx.full.min.js"></script>
+<style>
+/* 공통 토큰·부품은 assets/nav.css. 여기는 기상 화면 전용. 지점 색(--c1~c8)은 검증된 범주 색 순서 */
+:root{
+ --c1:var(--accent);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);
+ --c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
+.page{display:grid;gap:12px;padding-bottom:96px}
+.card h2{font-size:20px;line-height:1.25;margin:2px 0 12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card h2 small{font-weight:500;color:var(--mute);font-size:13px}
+.card h3{font-size:15px;margin:18px 0 8px}
+.title h1{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:8px 0 2px;letter-spacing:-.02em}
+.title p{margin:0;color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=search],input[type=date]{min-height:44px;padding:0 12px;border-radius:12px;border:0;background:var(--soft);font-size:16px}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=search]{width:100%}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.link{all:unset;cursor:pointer;color:var(--accent);font-size:14px;font-weight:600;padding:6px 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:10px;background:var(--soft);font-size:14px;font-weight:600}
+.chip i,.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.chip button{all:unset;cursor:pointer;padding:0 6px;color:var(--mute);font-size:18px;line-height:1}
+.stlist{max-height:260px;overflow:auto;margin:10px -8px 0}
+.stlist label{display:flex;gap:10px;align-items:center;padding:10px 8px;border-radius:12px;cursor:pointer}
+.stlist label:hover{background:var(--soft)}
+.stlist .meta{color:var(--mute);font-size:12px;margin-left:auto}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.items label{display:flex;gap:8px;align-items:center;padding:10px;border-radius:12px;background:var(--soft);cursor:pointer;font-size:14px;font-weight:500}
+.items label:has(input:checked){background:var(--accent-soft)}
+.items label.dis{opacity:.4}
+.items label small{color:var(--mute);font-size:11px;margin-left:auto}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.preset{display:inline-flex;border-radius:12px;background:var(--accent-soft);overflow:hidden}
+.preset button{all:unset;cursor:pointer;padding:8px 12px;font-weight:600;font-size:14px;color:var(--accent)}
+.preset button+button{padding:8px 10px;color:var(--mute)}
+.tbl-wrap{overflow:auto;max-height:520px}
+th{position:sticky;top:0;background:var(--card);z-index:1}
+td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
+#summary td:first-child{white-space:normal;min-width:150px}
+.chart-box{position:relative;height:250px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:20px}
+.ctitle{font-weight:600;font-size:15px;margin-bottom:4px}
+.msg{padding:12px 16px;border-radius:14px;background:var(--accent-soft);font-size:14px}
+.err{background:var(--up-soft);color:var(--up)}
+.muted{color:var(--mute);font-size:12px}
+.up{color:var(--up)}.down{color:var(--down)}
+.sticky-actions{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:15}
+.sticky-actions .btn{flex:1;max-width:240px}
+.hidden{display:none!important}
+.tabs2{margin-bottom:10px;flex-wrap:wrap}
+details#cond{display:grid;gap:12px}
+details#cond[open]>summary{margin-bottom:12px}
+details#cond>summary{list-style:none;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+details#cond>summary::-webkit-details-marker{display:none}
+details#cond>summary::after{content:'접기';color:var(--accent);font-weight:600;white-space:nowrap}
+details#cond:not([open])>summary::after{content:'조건 바꾸기'}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="in"><a class="brand" href="index.html"><i></i>과수 관측</a><nav id="tabs"><a href="index.html">가격</a><a href="weather.html" aria-current="page">기상</a></nav><span class="upd" id="updated"></span></div></header>
+<main class="page">
+  <div class="title"><h1>기상 관측자료</h1><p>기상청 종관(ASOS)·방재(AWS) 일자료 · 매일 자동 저장</p></div>
+
+  <!-- 즐겨찾기 -->
+  <section class="card">
+    <h2>내 즐겨찾기 <small>지점·항목·기간 묶음을 저장해 두고 한 번에 불러옵니다</small></h2>
+    <div class="presets" id="presets"></div>
+    <div class="row" style="margin-top:10px">
+      <input type="text" id="presetName" placeholder="예: 홍길동-사과 주산지" style="flex:1;min-width:180px">
+      <button id="savePreset" class="btn primary">현재 선택 저장</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="link" id="copyLink">이 선택을 링크로 복사</button>
+      <button class="link" id="exportPresets">즐겨찾기 파일로 내보내기</button>
+      <button class="link" id="importPresetsBtn">즐겨찾기 파일 가져오기</button>
+      <input type="file" id="importPresets" accept=".json" class="hidden">
+    </div>
+    <p class="muted" style="margin:6px 0 0">즐겨찾기는 이 기기 브라우저에 저장됩니다. 휴대폰과 PC에서 같이 쓰려면 링크로 복사하거나 파일로 옮기세요.</p>
+  </section>
+
+  <details id="cond" open>
+  <summary class="card" id="condSum"></summary>
+  <div class="grid2">
+    <!-- 지점 -->
+    <section class="card">
+      <h2>지점 <small id="stCount"></small></h2>
+      <div class="row">
+        <div class="seg" id="netSeg">
+          <button data-net="asos" class="on">종관 ASOS</button>
+          <button data-net="aws">방재 AWS</button>
+        </div>
+      </div>
+      <div style="margin-top:8px"><input type="search" id="stSearch" placeholder="지점 이름 또는 번호 검색 (예: 대구, 영천, 279)"></div>
+      <div class="stlist" id="stList"></div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <!-- 항목·기간 -->
+    <section class="card">
+      <h2>항목</h2>
+      <div class="items" id="items"></div>
+      <h3>기간</h3>
+      <div class="row">
+        <input type="date" id="from"> <span>~</span> <input type="date" id="to">
+      </div>
+      <div class="seg" style="margin-top:8px;flex-wrap:wrap" id="quick">
+        <button data-q="d7">최근 7일</button>
+        <button data-q="d30">최근 30일</button>
+        <button data-q="ytd">올해</button>
+        <button data-q="season">올해 생육기(3~10월)</button>
+        <button data-q="lastyear">작년</button>
+      </div>
+      <h3>묶음 단위</h3>
+      <div class="seg" id="aggSeg">
+        <button data-agg="day" class="on">일</button>
+        <button data-agg="week">주</button>
+        <button data-agg="dekad">순(상·중·하)</button>
+        <button data-agg="month">월</button>
+        <button data-agg="year">연</button>
+      </div>
+      <label class="row" style="margin-top:10px;font-size:14px"><input type="checkbox" id="showPrev"> 그래프에 전년 같은 기간 점선으로 겹쳐 보기</label>
+    </section>
+  </div>
+
+  </details>
+  <div id="status"></div>
+
+  <section class="card" id="summaryCard">
+    <h2>기간 요약 <small>기온·습도·풍속은 평균, 강수·일조·일사·생육도일은 합계 · 평년 = 보유 자료의 같은 기간 평균</small></h2>
+    <div class="tbl-wrap" style="max-height:none"><table id="summary"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>그래프</h2>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <section class="card">
+    <h2>자료 표 <small id="tblInfo"></small></h2>
+    <div class="seg tabs2" id="tblTabs"></div>
+    <div class="tbl-wrap"><table id="table"></table></div>
+  </section>
+
+  <p class="foot">출처: 기상청 API허브(종관기상관측 일자료, 방재기상관측 일자료). AWS 평균기온·평균습도·평균풍속은 매시 자료(18시간 이상)로 계산한 값입니다.</p>
+</main>
+
+<div class="sticky-actions">
+  <button id="refresh" class="btn primary">조회</button>
+  <button id="excel" class="btn">엑셀로 받기</button>
+</div>
+
+<script src="assets/nav.js"></script>
+<script>
+'use strict';
+const DATA = 'data/weather/';
+const ITEMS = {
+  tavg:{l:'평균기온',u:'°C',agg:'mean'}, tmax:{l:'최고기온',u:'°C',agg:'mean'}, tmin:{l:'최저기온',u:'°C',agg:'mean'},
+  rain:{l:'강수량',u:'mm',agg:'sum'}, sunshine:{l:'일조시간',u:'hr',agg:'sum',only:'asos'}, solar:{l:'일사량',u:'MJ/m²',agg:'sum',only:'asos'},
+  rh:{l:'평균습도',u:'%',agg:'mean'}, rh_min:{l:'최소습도',u:'%',agg:'mean',only:'asos'},
+  ws:{l:'평균풍속',u:'m/s',agg:'mean'}, ws_max:{l:'최대풍속',u:'m/s',agg:'max'}, ws_ins:{l:'최대순간풍속',u:'m/s',agg:'max'},
+  td:{l:'이슬점온도',u:'°C',agg:'mean',only:'asos'}, ts:{l:'지면온도',u:'°C',agg:'mean',only:'asos'}, tg_min:{l:'최저초상온도',u:'°C',agg:'mean',only:'asos'},
+  pa:{l:'현지기압',u:'hPa',agg:'mean',only:'asos'}, evap:{l:'소형증발량',u:'mm',agg:'sum',only:'asos'}, cloud:{l:'평균운량',u:'1/10',agg:'mean',only:'asos'},
+  rain_dur:{l:'강수계속시간',u:'hr',agg:'sum',only:'asos'},
+  gdd5:{l:'생육도일(5℃)',u:'°C·일',agg:'sum',der:true}, gdd10:{l:'생육도일(10℃)',u:'°C·일',agg:'sum',der:true},
+  frost:{l:'서리 위험일(최저 0℃↓)',u:'일',agg:'sum',der:true}, hot:{l:'폭염일(최고 33℃↑)',u:'일',agg:'sum',der:true},
+};
+const NET_L = {asos:'종관', aws:'방재'};
+const SERIES = ['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
+const $ = s => document.querySelector(s);
+// 색 토큰은 light-dark() 라 계산된 rgb 로 바꿔서 그래프에 넘김
+const _probe = document.createElement('i'); _probe.style.display='none'; document.documentElement.appendChild(_probe);
+const css = v => { _probe.style.color = `var(${v})`; return getComputedStyle(_probe).color; };
+const alpha = (c, a) => c.replace(/^rgba?\(([^,]+),([^,]+),([^,)]+).*$/, `rgba($1,$2,$3,${a})`);
+
+let stations = {asos:{}, aws:{}};
+let state = {net:'asos', st:['asos:108'], items:['tavg','tmax','tmin','rain','sunshine'], range:'d30', from:'', to:'', agg:'day', prev:false};
+const cache = {};          // "asos:108" → [{date, ...}]
+const colorOf = {};        // 지점 키 → 색 (선택 순서대로 고정, 다시 칠하지 않음)
+let charts = [];
+let result = null;         // 마지막 조회 결과 (엑셀용)
+
+/* ── 날짜 ─────────────────────────────── */
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate()+n); return fmt(d); };
+const shiftYear = (s, n) => { const [y,m,d] = s.split('-'); const dd = (m==='02'&&d==='29') ? '28' : d; return `${+y+n}-${m}-${dd}`; };
+function latestDate(){
+  let last = '';
+  for (const k of state.st){ const [n,s] = k.split(':'); const v = stations[n]?.[s]?.last; if (v && v > last) last = v; }
+  return last || addDays(fmt(new Date()), -1);
+}
+function resolveRange(){
+  const end = latestDate(), y = end.slice(0,4);
+  switch (state.range){
+    case 'd7': return [addDays(end,-6), end];
+    case 'd30': return [addDays(end,-29), end];
+    case 'ytd': return [`${y}-01-01`, end];
+    case 'season': return [`${y}-03-01`, end < `${y}-10-31` ? end : `${y}-10-31`];
+    case 'lastyear': return [`${y-1}-01-01`, `${y-1}-12-31`];
+    default: return [state.from || addDays(end,-29), state.to || end];
+  }
+}
+function periodKey(date, agg){
+  const [y,m,d] = date.split('-').map(Number);
+  if (agg==='all_') return 'all';
+  if (agg==='day') return date;
+  if (agg==='month') return `${y}-${pad(m)}`;
+  if (agg==='year') return `${y}`;
+  if (agg==='dekad') return `${y}-${pad(m)} ${d<=10?'상순':d<=20?'중순':'하순'}`;
+  if (agg==='week'){ const dt = parseD(date); const dow = (dt.getDay()+6)%7; dt.setDate(dt.getDate()-dow); return `${fmt(dt)} 주`; }
+}
+
+/* ── 자료 읽기 ─────────────────────────── */
+async function loadStations(){
+  const r = await fetch(DATA+'stations.json', {cache:'no-cache'});
+  if (!r.ok) throw new Error('지점 목록(stations.json)이 아직 없습니다. 첫 자동 수집이 끝나면 나타납니다.');
+  const j = await r.json();
+  stations = {asos:j.asos||{}, aws:j.aws||{}};
+  $('#updated').textContent = j.updated ? `자료 갱신 ${j.updated}` : '';
+}
+async function loadSeries(key){
+  if (cache[key]) return cache[key];
+  const [net, stn] = key.split(':');
+  const r = await fetch(`${DATA}${net}/${stn}.csv`, {cache:'no-cache'});
+  if (!r.ok) throw new Error(`${stName(key)} 자료가 없습니다.`);
+  const lines = (await r.text()).trim().split(/\r?\n/);
+  const head = lines.shift().split(',');
+  const rows = lines.map(l => { const c = l.split(','), o = {date:c[0]}; head.forEach((h,i)=>{ if(i) o[h] = c[i]===''||c[i]===undefined ? null : +c[i]; }); return o; });
+  for (const o of rows){             // 파생 항목
+    o.gdd5 = o.tavg==null ? null : Math.max(0, o.tavg-5);
+    o.gdd10 = o.tavg==null ? null : Math.max(0, o.tavg-10);
+    o.frost = o.tmin==null ? null : (o.tmin<=0 ? 1 : 0);
+    o.hot = o.tmax==null ? null : (o.tmax>=33 ? 1 : 0);
+  }
+  return cache[key] = rows;
+}
+const stName = key => { const [n,s] = key.split(':'); const m = stations[n]?.[s]; return `${m?.name && m.name!==s ? m.name : s}(${s}) ${NET_L[n]}`; };
+const hasItem = (key, it) => { const n = key.split(':')[0]; return !ITEMS[it].only || ITEMS[it].only===n; };
+
+/* ── 계산 ─────────────────────────────── */
+function aggregate(rows, it, from, to, agg){
+  const g = new Map();
+  for (const r of rows){
+    if (r.date < from || r.date > to) continue;
+    const k = periodKey(r.date, agg);
+    if (!g.has(k)) g.set(k, []);
+    if (r[it] != null) g.get(k).push(r[it]);
+  }
+  const out = new Map();
+  for (const [k, xs] of g){
+    if (!xs.length){ out.set(k, null); continue; }
+    const t = ITEMS[it].agg;
+    out.set(k, t==='sum' ? xs.reduce((a,b)=>a+b,0) : t==='max' ? Math.max(...xs) : xs.reduce((a,b)=>a+b,0)/xs.length);
+  }
+  return out;
+}
+function periodValue(rows, it, from, to){
+  const v = aggregate(rows, it, from, to, 'all_');
+  return v.size ? [...v.values()][0] : null;
+}
+function coverage(rows, it, from, to){
+  let n = 0; for (const r of rows) if (r.date>=from && r.date<=to && r[it]!=null) n++;
+  return n;
+}
+const days = (a,b) => Math.round((parseD(b)-parseD(a))/864e5)+1;
+function normal(rows, it, from, to){
+  // 같은 날짜 구간의 과거 연도 값 평균 (자료가 80% 이상 있는 해만)
+  if (!rows.length) return [null,0];
+  const y0 = +rows[0].date.slice(0,4), y1 = +from.slice(0,4);
+  const need = days(from,to)*0.8, vals = [];
+  for (let k = 1; y1-k >= y0 && k <= 30; k++){
+    const f = shiftYear(from,-k), t = shiftYear(to,-k);
+    if (coverage(rows,it,f,t) >= need){ const v = periodValue(rows,it,f,t); if (v!=null) vals.push(v); }
+  }
+  return vals.length ? [vals.reduce((a,b)=>a+b,0)/vals.length, vals.length] : [null,0];
+}
+const f1 = v => v==null || Number.isNaN(v) ? '–' : (Math.abs(v)>=100 ? v.toFixed(0) : v.toFixed(1));
+const diff = (a,b) => { if (a==null||b==null) return '<span class="muted">–</span>'; let d = a-b; if (Math.abs(d)<0.05) d = 0; const c = d>0?'up':d<0?'down':''; return `<span class="pill ${c}">${d>0?'▲ ':d<0?'▼ ':''}${f1(Math.abs(d))}</span>`; };
+
+/* ── 화면: 선택 ─────────────────────────── */
+function renderStations(){
+  const q = $('#stSearch').value.trim();
+  const list = Object.entries(stations[state.net]).map(([id,m])=>({id, ...m}))
+    .filter(s => !q || s.id.includes(q) || (s.name||'').includes(q))
+    .sort((a,b)=> (a.name||a.id).localeCompare(b.name||b.id,'ko'));
+  $('#stCount').textContent = `${NET_L[state.net]} ${Object.keys(stations[state.net]).length}곳`;
+  $('#stList').innerHTML = list.slice(0,300).map(s => {
+    const key = `${state.net}:${s.id}`;
+    return `<label><input type="checkbox" value="${key}" ${state.st.includes(key)?'checked':''}> ${s.name||s.id} <span class="muted">${s.id}</span><span class="meta">${s.first?s.first.slice(0,4):''}~${s.last||''}</span></label>`;
+  }).join('') || '<div class="muted" style="padding:10px">검색 결과가 없습니다</div>';
+  renderChips();
+}
+function assignColors(){
+  const used = new Set(state.st.map(k=>colorOf[k]).filter(Boolean));
+  for (const k of state.st) if (!colorOf[k]){ const c = SERIES.find(s=>!used.has(s)) || SERIES[0]; colorOf[k]=c; used.add(c); }
+}
+function renderChips(){
+  assignColors();
+  $('#chips').innerHTML = state.st.map(k => `<span class="chip"><i style="background:var(${colorOf[k]})"></i>${stName(k)}<button data-rm="${k}" aria-label="빼기">×</button></span>`).join('');
+}
+function renderItems(){
+  const nets = new Set(state.st.map(k=>k.split(':')[0]));
+  $('#items').innerHTML = Object.entries(ITEMS).map(([k,m]) => {
+    const dis = m.only && !nets.has(m.only);
+    return `<label class="${dis?'dis':''}" title="${m.only?'종관(ASOS)만 제공':''}"><input type="checkbox" value="${k}" ${state.items.includes(k)?'checked':''}> ${m.l}<small>${m.only?'종관':''}</small></label>`;
+  }).join('');
+}
+function renderRange(){
+  const [f,t] = resolveRange();
+  $('#from').value = f; $('#to').value = t;
+  document.querySelectorAll('#quick button').forEach(b=>b.classList.toggle('on', b.dataset.q===state.range));
+  document.querySelectorAll('#aggSeg button').forEach(b=>b.classList.toggle('on', b.dataset.agg===state.agg));
+  document.querySelectorAll('#netSeg button').forEach(b=>b.classList.toggle('on', b.dataset.net===state.net));
+  $('#showPrev').checked = state.prev;
+}
+
+/* ── 조회 ─────────────────────────────── */
+function status(html, err){ $('#status').innerHTML = html ? `<div class="msg ${err?'err':''}" style="margin-bottom:12px">${html}</div>` : ''; }
+function condSummary(){
+  const [f,t] = resolveRange();
+  const st = state.st.length ? stName(state.st[0]).replace(/ (종관|방재)$/,'') + (state.st.length>1?` 외 ${state.st.length-1}곳`:'') : '지점 없음';
+  $('#condSum').innerHTML = `<span><b>조회 조건</b> · ${st} · 항목 ${state.items.length}개 · ${f} ~ ${t} · ${({day:'일',week:'주',dekad:'순',month:'월',year:'연'})[state.agg]}별</span>`;
+}
+async function run(){
+  saveHash(); condSummary();
+  if (!state.st.length){ status('지점을 하나 이상 고르세요.'); return; }
+  if (!state.items.length){ status('항목을 하나 이상 고르세요.'); return; }
+  const [from, to] = resolveRange();
+  status('불러오는 중…');
+  const data = {};
+  const errs = [];
+  await Promise.all(state.st.map(async k => { try { data[k] = await loadSeries(k); } catch(e){ errs.push(e.message); } }));
+  const keys = state.st.filter(k=>data[k]);
+  status(errs.join('<br>'), errs.length>0);
+  const pf = shiftYear(from,-1), pt = shiftYear(to,-1);
+
+  // 요약
+  const sum = [];
+  let h = `<tr><th>지점 · 항목</th><th>${from} ~ ${to}</th><th>전년 같은 기간</th><th>전년 대비</th><th>평년</th><th>평년 대비</th></tr>`;
+  for (const k of keys) for (const it of state.items){
+    if (!hasItem(k,it)) continue;
+    const v = periodValue(data[k],it,from,to), p = periodValue(data[k],it,pf,pt), [nv,ny] = normal(data[k],it,from,to);
+    const u = ITEMS[it].u;
+    sum.push({k,it,v,p,nv,ny});
+    h += `<tr><td><i class="dot" style="background:var(${colorOf[k]});margin-right:6px"></i>${stName(k)} · ${ITEMS[it].l}</td><td><b>${f1(v)}</b> ${u}</td><td>${f1(p)}</td><td>${diff(v,p)}</td><td>${f1(nv)}${ny?` <span class="muted">(${ny}년)</span>`:''}</td><td>${diff(v,nv)}</td></tr>`;
+  }
+  $('#summary').innerHTML = h;
+
+  // 기간별 값
+  const series = {};   // it → k → Map(period→val)
+  const prevSeries = {};
+  const periods = new Set();
+  for (const it of state.items){
+    series[it] = {}; prevSeries[it] = {};
+    for (const k of keys){
+      if (!hasItem(k,it)) continue;
+      series[it][k] = aggregate(data[k], it, from, to, state.agg);
+      series[it][k].forEach((_,p)=>periods.add(p));
+      if (state.prev){
+        const m = aggregate(data[k], it, pf, pt, state.agg), shifted = new Map();
+        m.forEach((v,p)=> shifted.set(shiftPeriod(p,1), v));
+        prevSeries[it][k] = shifted;
+      }
+    }
+  }
+  const P = [...periods].sort();
+  result = {from,to,keys,series,P,sum};
+  drawCharts(series, prevSeries, P, keys);
+  drawTable(series, P, keys);
+}
+function shiftPeriod(p, n){
+  if (/^\d{4}-\d{2}-\d{2}$/.test(p)) return shiftYear(p,n);
+  if (/ 주$/.test(p)) { const d = shiftYear(p.slice(0,10),n); return periodKey(d,'week'); }
+  return String(+p.slice(0,4)+n) + p.slice(4);
+}
+
+/* ── 그래프 ───────────────────────────── */
+function drawCharts(series, prevSeries, P, keys){
+  charts.forEach(c=>c.destroy()); charts = [];
+  const box = $('#charts'); box.innerHTML = '';
+  const text2 = css('--mute'), grid = css('--line'), surface = css('--card');
+  for (const it of state.items){
+    const ks = Object.keys(series[it]); if (!ks.length) continue;
+    const isBar = ITEMS[it].agg==='sum' && it!=='gdd5' && it!=='gdd10';
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="ctitle">${ITEMS[it].l} <span class="muted">(${ITEMS[it].u}${state.agg!=='day'?', '+({mean:'평균',sum:'합계',max:'최대'})[ITEMS[it].agg]:''})</span></div><div class="chart-box"><canvas></canvas></div>`;
+    box.appendChild(wrap);
+    const ds = [];
+    for (const k of ks){
+      const col = css(colorOf[k]);
+      ds.push({label: stName(k), data: P.map(p=>series[it][k].get(p) ?? null), borderColor: col, backgroundColor: col,
+        borderWidth: 2, pointRadius: P.length>60?0:3, pointHoverRadius:5, spanGaps:false, type: isBar?'bar':'line',
+        borderRadius: isBar?4:0, borderSkipped: isBar?'start':false});
+      if (state.prev && prevSeries[it][k]) ds.push({label: stName(k)+' 전년', data: P.map(p=>prevSeries[it][k].get(p) ?? null),
+        borderColor: col, backgroundColor: alpha(col,.35), borderDash:[5,4], borderWidth: 1.5, pointRadius:0, type:'line', spanGaps:true});
+    }
+    charts.push(new Chart(wrap.querySelector('canvas'), {
+      type: isBar?'bar':'line',
+      data: {labels: P, datasets: ds},
+      options: {
+        responsive:true, maintainAspectRatio:false, animation:false,
+        interaction:{mode:'index', intersect:false},
+        plugins:{ legend:{display: ds.length>1, position:'bottom', labels:{color:text2, boxWidth:10, boxHeight:10, usePointStyle:true}},
+          tooltip:{backgroundColor:surface, titleColor:css('--ink'), bodyColor:css('--ink'), borderColor:css('--line'), borderWidth:1,
+            callbacks:{label: c => `${c.dataset.label}: ${f1(c.parsed.y)} ${ITEMS[it].u}`}} },
+        scales:{ x:{ticks:{color:text2, maxRotation:0, autoSkip:true, maxTicksLimit:6}, grid:{display:false}},
+                 y:{ticks:{color:text2}, grid:{color:grid}, beginAtZero:isBar} }
+      }
+    }));
+  }
+}
+
+/* ── 표 ──────────────────────────────── */
+let tblItem = null;
+function drawTable(series, P, keys){
+  const its = state.items.filter(it=>Object.keys(series[it]).length);
+  if (!its.includes(tblItem)) tblItem = its[0];
+  $('#tblTabs').innerHTML = `<button data-ti="__all" class="${tblItem==='__all'?'on':''}">전체</button>` + its.map(it=>`<button data-ti="${it}" class="${it===tblItem?'on':''}">${ITEMS[it].l}</button>`).join('');
+  const cols = [];
+  for (const it of (tblItem==='__all' ? its : [tblItem])) for (const k of keys) if (series[it][k]) cols.push([it,k]);
+  let h = `<tr><th>${state.agg==='day'?'날짜':'기간'}</th>` + cols.map(([it,k]) => `<th>${stName(k).replace(/ (종관|방재)$/,'')}${tblItem==='__all'?'<br>'+ITEMS[it].l:''}</th>`).join('') + '</tr>';
+  for (const p of [...P].reverse()) h += `<tr><td>${p}</td>` + cols.map(([it,k]) => `<td>${f1(series[it][k].get(p))}</td>`).join('') + '</tr>';
+  $('#table').innerHTML = h;
+  $('#tblInfo').textContent = `${P.length}행 · 최근 순`;
+}
+
+/* ── 엑셀 ─────────────────────────────── */
+function toExcel(){
+  if (!result){ status('먼저 조회하세요.'); return; }
+  const {from,to,keys,series,P,sum} = result;
+  const its = state.items;
+  const head = ['관측망','지점번호','지점명', state.agg==='day'?'날짜':'기간', ...its.map(it=>`${ITEMS[it].l}(${ITEMS[it].u})`)];
+  const rows = [head];
+  for (const k of keys){
+    const [n,s] = k.split(':');
+    for (const p of P){
+      const vals = its.map(it => { const v = series[it][k]?.get(p); return v==null ? null : Math.round(v*10)/10; });
+      if (vals.every(v=>v==null)) continue;
+      rows.push([n==='asos'?'종관(ASOS)':'방재(AWS)', s, stations[n]?.[s]?.name||s, p, ...vals]);
+    }
+  }
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet(rows); ws1['!cols'] = head.map((_,i)=>({wch: i<4?12:14})); ws1['!freeze']={xSplit:4,ySplit:1};
+  XLSX.utils.book_append_sheet(wb, ws1, '자료');
+  const r2 = [['관측망','지점번호','지점명','항목','단위','이번 기간','전년 같은 기간','전년 대비','평년','평년 대비','평년 연수']];
+  for (const x of sum){ const [n,s] = x.k.split(':'); const R = v => v==null?null:Math.round(v*10)/10;
+    r2.push([NET_L[n], s, stations[n]?.[s]?.name||s, ITEMS[x.it].l, ITEMS[x.it].u, R(x.v), R(x.p), x.v!=null&&x.p!=null?R(x.v-x.p):null, R(x.nv), x.v!=null&&x.nv!=null?R(x.v-x.nv):null, x.ny]); }
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r2), '기간 요약');
+  const r3 = [['조회 기간', `${from} ~ ${to}`], ['묶음 단위', {day:'일',week:'주',dekad:'순',month:'월',year:'연'}[state.agg]],
+    ['지점', keys.map(stName).join(', ')], ['출처','기상청 API허브 종관기상관측(ASOS)·방재기상관측(AWS) 일자료'], ['내려받은 시각', new Date().toLocaleString('ko-KR')]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r3), '조회 조건');
+  XLSX.writeFile(wb, `기상자료_${from}_${to}.xlsx`);
+}
+
+/* ── 즐겨찾기 · 링크 ───────────────────── */
+const PKEY = 'wxPresets.v1';
+const getPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch { return []; } };
+const setPresets = p => { localStorage.setItem(PKEY, JSON.stringify(p)); renderPresets(); };
+const snap = () => ({st:state.st, items:state.items, range:state.range, from:state.from, to:state.to, agg:state.agg, prev:state.prev});
+function renderPresets(){
+  const p = getPresets();
+  $('#presets').innerHTML = p.length ? p.map((x,i)=>`<span class="preset"><button data-load="${i}">${x.name.replace(/</g,'&lt;')}</button><button data-del="${i}" aria-label="지우기">×</button></span>`).join('')
+    : '<span class="muted">저장된 즐겨찾기가 없습니다. 지점·항목·기간을 고른 뒤 이름을 붙여 저장하세요.</span>';
+}
+function applySnap(s){
+  Object.assign(state, {st:s.st||[], items:s.items||[], range:s.range||'d30', from:s.from||'', to:s.to||'', agg:s.agg||'day', prev:!!s.prev});
+  if (state.st[0]) state.net = state.st[0].split(':')[0];
+  renderAll(); run();
+}
+function saveHash(){
+  const s = snap();
+  const q = new URLSearchParams({s:s.st.join(','), i:s.items.join(','), r:s.range, a:s.agg});
+  if (s.range==='custom'){ q.set('f',s.from); q.set('t',s.to); }
+  if (s.prev) q.set('p','1');
+  history.replaceState(null,'','#'+q.toString());
+}
+function readHash(){
+  if (!location.hash) return false;
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (!q.get('s')) return false;
+  state.st = q.get('s').split(',').filter(Boolean); state.items = (q.get('i')||'').split(',').filter(k=>ITEMS[k]);
+  state.range = q.get('r')||'d30'; state.agg = q.get('a')||'day'; state.from = q.get('f')||''; state.to = q.get('t')||''; state.prev = q.get('p')==='1';
+  state.net = state.st[0]?.split(':')[0] || 'asos';
+  return true;
+}
+
+/* ── 이벤트 ───────────────────────────── */
+function renderAll(){ renderStations(); renderItems(); renderRange(); renderPresets(); condSummary(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.net){ state.net = b.dataset.net; renderRange(); renderStations(); }
+  else if (b.dataset.rm){ state.st = state.st.filter(k=>k!==b.dataset.rm); renderStations(); renderItems(); run(); }
+  else if (b.dataset.q){ state.range = b.dataset.q; renderRange(); run(); }
+  else if (b.dataset.agg){ state.agg = b.dataset.agg; renderRange(); run(); }
+  else if (b.dataset.ti){ tblItem = b.dataset.ti; if (result) drawTable(result.series, result.P, result.keys); }
+  else if (b.dataset.load){ applySnap(getPresets()[+b.dataset.load]); }
+  else if (b.dataset.del){ const p = getPresets(); if (confirm(`'${p[+b.dataset.del].name}' 즐겨찾기를 지울까요?`)){ p.splice(+b.dataset.del,1); setPresets(p); } }
+});
+$('#stList').addEventListener('change', e => {
+  const k = e.target.value;
+  if (e.target.checked){ if (state.st.length>=8){ e.target.checked=false; status('지점은 한 번에 8곳까지 고를 수 있습니다.'); return; } state.st.push(k); }
+  else state.st = state.st.filter(x=>x!==k);
+  renderChips(); renderItems();
+});
+$('#items').addEventListener('change', e => { const k = e.target.value; state.items = e.target.checked ? [...state.items.filter(x=>x!==k), k].sort((a,b)=>Object.keys(ITEMS).indexOf(a)-Object.keys(ITEMS).indexOf(b)) : state.items.filter(x=>x!==k); });
+$('#stSearch').addEventListener('input', renderStations);
+['#from','#to'].forEach(id => $(id).addEventListener('change', () => { state.range='custom'; state.from=$('#from').value; state.to=$('#to').value; renderRange(); }));
+$('#showPrev').addEventListener('change', e => { state.prev = e.target.checked; run(); });
+$('#refresh').addEventListener('click', async () => {
+  await run();
+  if (matchMedia('(max-width:820px)').matches){ $('#cond').open = false; $('#status').scrollIntoView({behavior:'smooth'}); }
+});
+$('#excel').addEventListener('click', toExcel);
+$('#savePreset').addEventListener('click', () => {
+  const name = $('#presetName').value.trim(); if (!name){ $('#presetName').focus(); status('즐겨찾기 이름을 입력하세요.'); return; }
+  const p = getPresets().filter(x=>x.name!==name); p.push({name, ...snap()}); setPresets(p); $('#presetName').value=''; status(`'${name}' 저장했습니다.`);
+});
+$('#copyLink').addEventListener('click', async () => { saveHash(); try { await navigator.clipboard.writeText(location.href); status('링크를 복사했습니다. 휴대폰 메신저 등으로 보내 열면 같은 선택이 나옵니다.'); } catch { status('복사가 막혀 있습니다. 주소창의 주소를 그대로 복사하세요.'); } });
+$('#exportPresets').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(getPresets(),null,1)],{type:'application/json'})); a.download='기상_즐겨찾기.json'; a.click(); });
+$('#importPresetsBtn').addEventListener('click', () => $('#importPresets').click());
+$('#importPresets').addEventListener('change', async e => {
+  try { const add = JSON.parse(await e.target.files[0].text()); const p = getPresets(); for (const x of add) if (x.name){ const i = p.findIndex(y=>y.name===x.name); if (i>=0) p[i]=x; else p.push(x); } setPresets(p); status(`즐겨찾기 ${add.length}개를 가져왔습니다.`); }
+  catch { status('즐겨찾기 파일을 읽지 못했습니다.', true); }
+});
+
+(async () => {
+  readHash();
+  try { await loadStations(); } catch(e){ status(e.message, true); }
+  renderAll();
+  if (Object.keys(stations.asos).length || Object.keys(stations.aws).length) run();
+})();
+</script>
+</body>
+</html>

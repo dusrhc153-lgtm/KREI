@@ -1,0 +1,14 @@
+{
+  "_설명": "관리자 화면에서 바꾸는 수집 설정입니다. 인증키는 여기에 넣지 않습니다(GitHub Secrets에만).",
+  "price": {"enabled": true, "backfill_from": "2020-01-01", "recent_days": 14},
+  "garak_official": {"enabled": false},
+  "news": {"enabled": true, "keep_days": 30, "keywords": {
+    "apple": ["사과 가격", "사과 출하", "사과 작황"],
+    "pear": ["배 가격 과일", "신고배", "배 출하 과수"],
+    "grape": ["포도 가격", "샤인머스캣 가격"],
+    "peach": ["복숭아 가격", "복숭아 출하"],
+    "mandarin": ["감귤 가격", "만감류 가격"],
+    "sweetpers": ["단감 가격", "단감 출하"]
+  }},
+  "weather": {"enabled": false}
+}

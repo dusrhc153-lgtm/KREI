@@ -1,0 +1,157 @@
+/* 관리자 화면: 자료원 상태·켜기/끄기, 인증키(GitHub Secrets), 수집 실행, 검색어 설정.
+   비밀 값은 이 파일·저장소·브라우저 어디에도 저장하지 않습니다. GitHub 토큰만 원하면 이 기기에 기억합니다. */
+{
+  const { FRUITS, IMG, esc, toast, isSample } = window.FD;
+  const $ = id => document.getElementById(id);
+  const API = "https://api.github.com";
+  const TK = "fd-admin-token", RP = "fd-admin-repo";
+  const SOURCES = [
+    { id: "price", name: "가락시장 가격·거래량", sub: "aT 전국 공영도매시장 정산정보 (공공데이터포털)", secrets: ["DATA_GO_KR_KEY"] },
+    { id: "news", name: "과일 뉴스", sub: "네이버 뉴스 검색", secrets: ["NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET"] },
+    { id: "garak_official", name: "공사 공식 반입량·등급별 시세", sub: "서울시농수산식품공사 (연결 준비 중)", secrets: ["GARAK_ID", "GARAK_PW"], soon: true },
+    { id: "weather", name: "기상청 관측자료", sub: "기상청 API허브 (준비 중)", secrets: ["KMA_API_KEY"], soon: true },
+  ];
+  const SECRETS = {
+    DATA_GO_KR_KEY: ["공공데이터포털 인증키", "https://www.data.go.kr/data/15141809/openapi.do"],
+    NAVER_CLIENT_ID: ["네이버 Client ID", "https://developers.naver.com/apps/#/register"],
+    NAVER_CLIENT_SECRET: ["네이버 Client Secret", "https://developers.naver.com/apps/#/list"],
+    GARAK_ID: ["가락시장 공사 오픈API 아이디", "https://www.data.go.kr/data/15076025/openapi.do"],
+    GARAK_PW: ["가락시장 공사 오픈API 인증번호", "https://www.data.go.kr/data/15076025/openapi.do"],
+    KMA_API_KEY: ["기상청 API허브 키", "https://apihub.kma.go.kr/"],
+  };
+  let token = "", repo = "", info = null, cfg = null, cfgSha = null, status = {}, secretsSet = null, dirty = false;
+
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k) || localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set(k, v, keep) { try { sessionStorage.setItem(k, v); if (keep) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} },
+    del(k) { try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch (e) {} },
+  };
+  async function gh(path, opt = {}) {
+    const r = await fetch(API + path, { ...opt, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
+    if (!r.ok) { let m = ""; try { m = (await r.json()).message; } catch (e) {} throw new Error(`${r.status} ${m || r.statusText}`); }
+    return r.status === 204 ? null : r.json();
+  }
+  const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const u64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, "")), c => c.charCodeAt(0)));
+  const when = iso => iso ? iso.replace("T", " ").slice(0, 16) : "–";
+  const guessRepo = () => location.hostname.endsWith("github.io") ? `${location.hostname.split(".")[0]}/${location.pathname.split("/").filter(Boolean)[0] || ""}` : "";
+  const connected = () => !!info;
+
+  async function loadPublic() {
+    try { const r = await fetch("data/status.json", { cache: "no-cache" }); status = r.ok ? await r.json() : {}; } catch (e) { status = {}; }
+    if (!cfg) { try { const r = await fetch("config/sources.json", { cache: "no-cache" }); cfg = r.ok ? await r.json() : null; } catch (e) {} }
+  }
+  async function connect() {
+    repo = $("adRepo").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/\/$/, "");
+    token = $("adToken").value.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) return toast("저장소와 토큰을 넣어 주세요");
+    $("adConn").textContent = "연결하는 중…";
+    try {
+      info = await gh(`/repos/${repo}`);
+      store.set(TK, token, $("adRemember").checked); store.set(RP, repo, true);
+      try { const f = await gh(`/repos/${repo}/contents/config/sources.json`); cfg = JSON.parse(u64(f.content)); cfgSha = f.sha; } catch (e) { cfgSha = null; }
+      try { const f = await gh(`/repos/${repo}/contents/data/status.json`); status = JSON.parse(u64(f.content)); } catch (e) {}
+      await loadSecrets(); await loadRuns();
+    } catch (e) { info = null; $("adConn").textContent = `연결 실패: ${e.message}`; return; }
+    render();
+  }
+  async function loadSecrets() {
+    try { const j = await gh(`/repos/${repo}/actions/secrets?per_page=100`); secretsSet = Object.fromEntries(j.secrets.map(s => [s.name, s.updated_at])); }
+    catch (e) { secretsSet = null; toast("인증키 목록을 못 읽었습니다: " + e.message); }
+  }
+  async function loadRuns() {
+    if (!connected()) return;
+    try {
+      const j = await gh(`/repos/${repo}/actions/runs?per_page=6`);
+      $("adRuns").innerHTML = j.workflow_runs.map(r => {
+        const st = r.status !== "completed" ? ["", "진행 중"] : r.conclusion === "success" ? ["ok", "성공"] : ["err", "실패"];
+        return `<a class="run" href="${esc(r.html_url)}" target="_blank" rel="noopener"><span><i class="dot ${st[0]}"></i>${st[1]}</span><span>${esc(r.name)} <span class="eyebrow">${esc(r.event === "schedule" ? "자동" : "수동")}</span></span><span class="eyebrow">${esc(when(new Date(r.created_at).toLocaleString("sv-SE")))}</span></a>`;
+      }).join("") || '<p class="eyebrow">아직 실행 기록이 없습니다</p>';
+    } catch (e) { $("adRuns").innerHTML = `<p class="eyebrow">실행 기록을 못 읽었습니다: ${esc(e.message)}</p>`; }
+  }
+  async function saveSecret(name, value) {
+    if (!window.nacl) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "assets/vendor/nacl-fast.min.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+    if (!window.sealForGitHub) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "assets/sealbox.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const pk = await gh(`/repos/${repo}/actions/secrets/public-key`);
+    await gh(`/repos/${repo}/actions/secrets/${name}`, { method: "PUT", body: JSON.stringify({ encrypted_value: window.sealForGitHub(value, pk.key), key_id: pk.key_id }) });
+  }
+  async function saveConfig() {
+    readForm();
+    const body = { message: "관리자 화면에서 수집 설정 변경", content: b64u(JSON.stringify(cfg, null, 2) + "\n"), ...(cfgSha ? { sha: cfgSha } : {}) };
+    const r = await gh(`/repos/${repo}/contents/config/sources.json`, { method: "PUT", body: JSON.stringify(body) });
+    cfgSha = r.content.sha; dirty = false; $("adCfgMsg").textContent = "저장했습니다. 다음 수집부터 적용됩니다.";
+  }
+  async function dispatch(inputs) {
+    await gh(`/repos/${repo}/actions/workflows/price.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: info.default_branch, inputs }) });
+    toast("수집을 시작했습니다. 몇 분 뒤 기록에 보입니다"); setTimeout(loadRuns, 4000);
+  }
+  function readForm() {
+    if (!cfg) return;
+    document.querySelectorAll("#adSources input[data-src]").forEach(i => { (cfg[i.dataset.src] ??= {}).enabled = i.checked; });
+    cfg.news ??= {}; cfg.news.keywords ??= {};
+    document.querySelectorAll("#adKw input").forEach(i => { cfg.news.keywords[i.dataset.f] = i.value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 5); });
+    const k = +$("adKeep").value, r = +$("adRecent").value;
+    if (k) cfg.news.keep_days = Math.min(90, Math.max(3, k));
+    if (r) (cfg.price ??= {}).recent_days = Math.min(60, Math.max(3, r));
+  }
+
+  function render() {
+    const on = connected(), ro = !on;
+    $("adConn").innerHTML = on ? `<span class="state ok"><i></i>${esc(repo)} 연결됨${info.permissions?.admin || info.permissions?.push ? "" : " · 쓰기 권한 없음"}</span>` :
+      isSample() && !location.hostname.endsWith("github.io") ? "미리보기에서는 GitHub에 연결할 수 없습니다. 앱 주소(github.io)에서 열어 주세요." : "연결 안 됨 · 상태 보기만 가능합니다";
+    $("adSources").innerHTML = SOURCES.map(s => {
+      const st = status[s.id] || {}, en = s.soon ? !!cfg?.[s.id]?.enabled : cfg?.[s.id]?.enabled !== false;
+      const dot = !en ? "off" : !st.last_run ? "" : st.ok ? "ok" : "err";
+      const msg = !en ? "꺼져 있음" : !st.last_run ? (isSample() ? "아직 연결 전 · 예시 데이터로 보는 중" : "아직 실행 기록 없음") : `${st.ok ? "정상" : "오류"} · 마지막 실행 ${when(st.last_run)}${st.last_ok && !st.ok ? ` · 마지막 성공 ${when(st.last_ok)}` : ""} · ${st.message || ""}${st.data_end ? ` · 자료 ${st.data_end}까지` : ""}`;
+      return `<div class="src"><span><b><i class="dot ${dot}"></i>${esc(s.name)}</b><div class="eyebrow">${esc(s.sub)}</div></span>
+        <label class="sw" title="켜기·끄기"><input type="checkbox" data-src="${s.id}" aria-label="${esc(s.name)} 켜기"${en ? " checked" : ""}${ro || s.soon ? " disabled" : ""}><span></span></label>
+        <div class="msg">${esc(msg)}</div></div>`;
+    }).join("");
+    $("adSaveCfg").disabled = ro;
+    $("adSecrets").innerHTML = Object.entries(SECRETS).map(([name, [label, url]]) => {
+      const set = secretsSet && secretsSet[name];
+      return `<div class="sec"><div class="h"><span><b>${esc(label)}</b> <code>${name}</code></span><span class="eyebrow">${!on ? "–" : secretsSet == null ? "확인 불가" : set ? `저장됨 · ${esc(when(set))}` : "없음"}</span></div>
+        <div class="row2"><input type="password" autocomplete="new-password" data-sec="${name}" placeholder="${set ? "새 값으로 바꾸기" : "값 붙여넣기"}"${ro ? " disabled" : ""} aria-label="${esc(label)}">
+        <button class="btn primary" type="button" data-save="${name}"${ro ? " disabled" : ""}>저장</button><button class="btn" type="button" data-del="${name}"${ro || !set ? " disabled" : ""}>삭제</button></div>
+        <div class="eyebrow" style="margin-top:4px"><a href="${url}" target="_blank" rel="noopener">발급받는 곳 ›</a></div></div>`;
+    }).join("");
+    document.querySelectorAll("[data-run]").forEach(b => b.disabled = ro);
+    $("adBackfillGo").disabled = ro; $("adBackfill").value ||= cfg?.price?.backfill_from || "2020-01-01";
+    const kw = cfg?.news?.keywords || {};
+    $("adKw").innerHTML = FRUITS.map(([id, name]) => `<label class="kw"><span><img src="${IMG(id)}" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:4px">${name}</span><input data-f="${id}" value="${esc((kw[id] || []).join(", "))}"${ro ? " disabled" : ""} aria-label="${name} 뉴스 검색어"></label>`).join("");
+    $("adKeep").value = cfg?.news?.keep_days || 30; $("adRecent").value = cfg?.price?.recent_days || 14;
+    $("adKeep").disabled = $("adRecent").disabled = ro;
+  }
+
+  /* 이벤트 */
+  $("adConnect").onclick = connect;
+  $("adLogout").onclick = () => { store.del(TK); token = ""; info = null; secretsSet = null; $("adToken").value = ""; $("adRuns").innerHTML = '<p class="eyebrow">연결하면 보입니다</p>'; render(); toast("연결을 끊고 이 기기의 토큰을 지웠습니다"); };
+  $("v-admin").addEventListener("change", e => { if (e.target.matches("[data-src], #adKw input, #adKeep, #adRecent")) { dirty = true; $("adCfgMsg").textContent = "저장하지 않은 변경이 있습니다"; } });
+  $("adSaveCfg").onclick = async () => { try { await saveConfig(); toast("설정을 저장했습니다"); } catch (e) { toast("저장 실패: " + e.message); } };
+  $("adSecrets").onclick = async e => {
+    const s = e.target.closest("[data-save]"), d = e.target.closest("[data-del]");
+    if (s) {
+      const inp = document.querySelector(`[data-sec="${s.dataset.save}"]`), v = inp.value.trim();
+      if (!v) return toast("값을 넣어 주세요");
+      s.disabled = true;
+      try { await saveSecret(s.dataset.save, v); inp.value = ""; await loadSecrets(); render(); toast(`${s.dataset.save} 저장했습니다`); }
+      catch (err) { toast("저장 실패: " + err.message); s.disabled = false; }
+    } else if (d) {
+      if (d.dataset.confirm !== "1") { d.dataset.confirm = "1"; d.textContent = "정말 삭제"; setTimeout(() => { d.dataset.confirm = ""; d.textContent = "삭제"; }, 4000); return; }
+      try { await gh(`/repos/${repo}/actions/secrets/${d.dataset.del}`, { method: "DELETE" }); await loadSecrets(); render(); toast("삭제했습니다"); }
+      catch (err) { toast("삭제 실패: " + err.message); }
+    }
+  };
+  document.querySelectorAll("[data-run]").forEach(b => b.onclick = async () => { try { await dispatch({ only: b.dataset.run, backfill: "" }); } catch (e) { toast("실행 실패: " + e.message); } });
+  $("adBackfillGo").onclick = async () => { const d = $("adBackfill").value; if (!d) return toast("시작일을 골라 주세요"); try { await dispatch({ only: "price", backfill: d }); } catch (e) { toast("실행 실패: " + e.message); } };
+  addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); } });
+
+  window.FDAdmin = {
+    async show() {
+      if (!$("adRepo").value) $("adRepo").value = store.get(RP) || guessRepo();
+      const t = store.get(TK); if (t && !$("adToken").value) { $("adToken").value = t; $("adRemember").checked = (() => { try { return !!localStorage.getItem(TK); } catch (e) { return false; } })(); }
+      await loadPublic(); render();
+      if (t && !connected() && $("adRepo").value) connect();
+    },
+  };
+}

@@ -1,0 +1,61 @@
+name: 가락시장 과일 시세 수집
+
+on:
+  schedule:
+    - cron: "0 5 * * *"    # 매일 14:00 KST (그날 오전 정산분)
+    - cron: "0 22 * * *"   # 매일 07:00 KST (전날 늦은 정산분 보완)
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "지난 자료를 이 날짜부터 채우기 (예: 2020-01-01). 비우면 최근 자료만"
+        required: false
+        default: ""
+      only:
+        description: "all(가격+뉴스) / price / news"
+        required: false
+        default: "all"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 시세 받기
+        if: ${{ github.event.inputs.only != 'news' }}
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          BACKFILL: ${{ github.event.inputs.backfill }}
+        run: |
+          if [ -n "$BACKFILL" ]; then
+            python collect/price/fetch.py --backfill "$BACKFILL" --max-minutes 320
+          else
+            python collect/price/fetch.py
+          fi
+      - name: 과일 뉴스 받기
+        if: ${{ !cancelled() && github.event.inputs.only != 'price' }}
+        continue-on-error: true
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: python collect/news/fetch_news.py
+      - name: 저장
+        if: always()
+        run: |
+          git config user.name "fruit-dashboard-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/price; git add data/news.json data/status.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "가락시장 시세 $(TZ=Asia/Seoul date +%F)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1

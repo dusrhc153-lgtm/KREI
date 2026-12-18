@@ -1,0 +1,15 @@
+{
+  "_설명": "가락시장(서울가락, 110001) 과일 품목 설정. 이름은 aT 정산정보 응답의 중분류(gds_mclsf_nm)·소분류(gds_sclsf_nm)와 맞춥니다. 첫 수집 뒤 data/price/_names.json에 실제로 나온 과일 이름이 저장되니, 빠진 품종이 있으면 여기 match를 고치면 됩니다.",
+  "market_code": "110001",
+  "url": "https://apis.data.go.kr/B552845/katSale/trades",
+  "rows_per_page": 1000,
+  "exclude_words": ["수입"],
+  "fruits": [
+    {"id": "apple",     "name": "사과",   "box_kg": 10,  "match": [{"m": "사과"}]},
+    {"id": "pear",      "name": "배",     "box_kg": 15,  "match": [{"m": "배"}]},
+    {"id": "grape",     "name": "포도",   "box_kg": 2,   "match": [{"m": "포도"}]},
+    {"id": "peach",     "name": "복숭아", "box_kg": 4.5, "match": [{"m": "복숭아"}, {"m": "천도복숭아"}]},
+    {"id": "mandarin",  "name": "감귤",   "box_kg": 5,   "match": [{"m": "감귤"}, {"m": "만감류"}]},
+    {"id": "sweetpers", "name": "단감",   "box_kg": 10,  "match": [{"m": "단감"}, {"m": "감", "s_has": ["단감", "부유", "차랑", "태추", "서촌", "상서"]}]}
+  ]
+}

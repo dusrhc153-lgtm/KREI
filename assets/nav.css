@@ -1,0 +1,60 @@
+/* 과수 관측 공통 디자인 (가격·기상 두 화면이 함께 씀)
+   글꼴: Pretendard. 색: 연회색 바탕 + 흰 카드 + 파란 강조. 상승 빨강, 하락 파랑(국내 관례). */
+@import url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+:root{color-scheme:light dark;
+ --bg:light-dark(#f2f4f6,#0f0f11);--card:light-dark(#ffffff,#1b1b1f);--ink:light-dark(#191f28,#f1f1f3);
+ --ink2:light-dark(#4e5968,#c3c3ca);--mute:light-dark(#8b95a1,#85858f);--line:light-dark(#e5e8eb,#2a2a30);
+ --soft:light-dark(#f2f4f6,#26262b);--accent:light-dark(#3182f6,#4c94f8);--accent-soft:light-dark(#e8f3ff,#1a2a42);
+ --s1:var(--accent);--s2:light-dark(#f47230,#e76624);--norm:light-dark(#a0a8b2,#6f6f78);
+ --up:light-dark(#f04452,#ff6b76);--up-soft:light-dark(#feeced,#3a1d21);--down:light-dark(#3182f6,#5c9cf8);--down-soft:light-dark(#e8f3ff,#18263b);
+ --r:20px;--shadow:light-dark(0 1px 2px rgb(0 0 0/.04),none)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit;letter-spacing:inherit}
+.num{font-variant-numeric:tabular-nums}
+
+/* 상단 바 */
+.appbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);padding-top:env(safe-area-inset-top)}
+.appbar .in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#ff6b6b,#f5901e);display:inline-block}
+.upd{font-size:12px;color:var(--mute);white-space:nowrap}
+#tabs{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:light-dark(#e5e8eb,#26262b)}
+#tabs a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:9px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px}
+#tabs a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.08)}
+#tabs a:focus-visible,#bottombar a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 휴대폰 아래 탭 바 */
+#bottombar{display:none}
+@media(max-width:899px){
+ #tabs{display:none}
+ #bottombar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:25;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ #bottombar a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;justify-content:center;color:var(--mute);text-decoration:none;font-size:11px;font-weight:600;border-radius:10px}
+ #bottombar svg{width:24px;height:24px}
+ #bottombar a[aria-current=page]{color:var(--ink)}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(max-width:520px){.upd{display:none}}
+
+/* 공통 부품 */
+.page{max-width:1180px;margin:0 auto;padding:4px 16px 40px}
+.card{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.card h2,.card h3{margin:0}
+.eyebrow{font-size:14px;color:var(--mute);font-weight:500}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--soft)}
+.seg button{all:unset;cursor:pointer;min-height:36px;padding:0 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--mute);display:inline-flex;align-items:center}
+.seg button[aria-pressed=true],.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.08)}
+.seg button:focus-visible,.btn:focus-visible,.sel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{cursor:pointer;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--soft);font-weight:600;font-size:15px}
+.btn.primary{background:var(--accent);color:#fff}
+.sel{appearance:none;-webkit-appearance:none;min-height:40px;padding:0 34px 0 12px;border-radius:12px;border:0;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238b95a1' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;font-size:16px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--soft);color:var(--mute);white-space:nowrap}
+.pill.up{background:var(--up-soft);color:var(--up)}.pill.down{background:var(--down-soft);color:var(--down)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute);font-size:13px}
+.scroll{overflow-x:auto}
+.foot{font-size:13px;color:var(--mute);line-height:1.6;max-width:72ch}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
