@@ -7,13 +7,15 @@
 법인: 서울청과 11000101, 농협(공) 11000102, 중앙청과 11000103, 동부팜청과 11000104, 한국청과 11000105, 대아청과 11000106
 
 처음 실행하면 응답 모양을 data/garak/_probe.json 에 남깁니다(값 예시와 필드 이름만, 인증 정보 없음).
-받은 거래는 data/garak/<품목>/<YYYY-MM>.json 에 날짜별로 그대로(필드 이름 → 값) 저장합니다.
+받은 거래는 data/garak/<품목>/<YYYY-MM>.json 에 날짜별로 묶어 저장합니다:
+  [품종, 등급, 법인, 산지, 인증구분, 단량, 수량, 금액(수량×경락가), 중량kg]
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -91,6 +93,8 @@ def day_fetch(gid, gpw, date, pummok):
         seen = set()
         for page in range(1, 40):
             txt = get(gid, gpw, date, code, pummok, page)
+            if "데이터가 없습니다" in txt or "LIST_COUNT: 0" in txt:
+                break  # 이 법인은 그날 거래 없음
             try:
                 rows = records(json.loads(txt))
             except json.JSONDecodeError:
@@ -101,11 +105,39 @@ def day_fetch(gid, gpw, date, pummok):
             seen.add(key)
             for r in rows:
                 r = {k.upper(): v for k, v in r.items()}
-                r["_BUBIN"] = name
+                r.setdefault("CORP_NM", name)
                 out.append(r)
             if len(rows) < PAGE:
                 break
     return out
+
+
+def unit_kg(uun):
+    m = re.search(r"([\d.]+)\s*(kg|g)", str(uun or ""), re.I)
+    if not m:
+        return None
+    v = float(m.group(1))
+    return v / 1000 if m.group(2).lower() == "g" else v
+
+
+def compact(rows):
+    """거래를 [품종, 등급, 법인, 산지, 인증구분, 단량, 수량합, 금액합, kg합] 묶음으로 줄입니다."""
+    g = {}
+    for r in rows:
+        try:
+            qty, price = float(r.get("QTY") or 0), float(str(r.get("PPRICE") or 0).replace(",", ""))
+        except ValueError:
+            continue
+        if qty <= 0 or price <= 0:
+            continue
+        k = (str(r.get("PUMJONG") or "").strip(), str(r.get("DDD") or "").strip(), str(r.get("CORP_NM") or "").strip(),
+             str(r.get("SSANGI") or "").strip(), str(r.get("INJUNG_GUBUN") or "").strip(), str(r.get("UUN") or "").strip())
+        a = g.setdefault(k, [0.0, 0.0, 0.0])
+        kg = unit_kg(k[5])
+        a[0] += qty
+        a[1] += qty * price
+        a[2] += qty * kg if kg else 0
+    return [[*k, round(v[0], 1), round(v[1]), round(v[2], 1)] for k, v in sorted(g.items(), key=lambda x: -x[1][1])]
 
 
 def main():
@@ -160,7 +192,7 @@ def main():
             mp.parent.mkdir(parents=True, exist_ok=True)
             month = json.loads(mp.read_text("utf-8")) if mp.exists() else {}
             if rows:
-                month[d.isoformat()] = rows
+                month[d.isoformat()] = compact(rows)
             else:
                 month.pop(d.isoformat(), None)
             mp.write_text(json.dumps(dict(sorted(month.items())), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
