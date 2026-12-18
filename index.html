@@ -249,10 +249,10 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   </div>
   <div class="card" id="gkCard" hidden>
    <div class="eyebrow" id="gkWhen">가락시장 공사 · 법인별 경락가</div>
-   <h2 style="font-size:18px">등급 · 법인 · 산지별 경락가</h2>
+   <h2 style="font-size:18px">법인 · 산지 · 품종별 경락가</h2>
    <div class="chiprow" id="gkDays" role="group" aria-label="날짜" style="margin:6px 0 10px"></div>
    <div class="gkhead" id="gkHead"></div>
-   <div class="seg" id="gkTab" role="tablist" style="margin:12px 0 6px"><button type="button" data-g="ddd" aria-pressed="true">등급</button><button type="button" data-g="corp" aria-pressed="false">법인</button><button type="button" data-g="sangi" aria-pressed="false">산지</button><button type="button" data-g="var" aria-pressed="false">품종</button></div>
+   <div class="seg" id="gkTab" role="tablist" style="margin:12px 0 6px"><button type="button" data-g="corp" aria-pressed="true">법인</button><button type="button" data-g="sangi" aria-pressed="false">산지</button><button type="button" data-g="var" aria-pressed="false">품종</button></div>
    <div id="gkList"></div>
    <p class="eyebrow" style="margin:8px 0 0">서울시농수산식품공사 오픈데이터(6개 청과법인 경락 건). 원/kg = 경락가 × 수량 ÷ 중량. 상자값은 품목 기준 상자 무게로 환산.</p>
   </div>
@@ -302,7 +302,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   <ol class="steps"><li><b>iPhone</b> 사파리로 이 주소를 열고 아래 공유 버튼 → <b>홈 화면에 추가</b></li><li><b>Android</b> 크롬으로 열고 오른쪽 위 ⋮ → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b></li><li>홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열리고, 인터넷이 끊겨도 마지막 자료가 보입니다.</li></ol></div>
  <a class="card adminlink" href="#lock"><span><b>잠금화면 설정</b><span class="eyebrow">갤럭시 알림, 아이폰 위젯 · 품목과 내용 켜기·끄기</span></span><span aria-hidden="true">›</span></a>
  <div class="card"><h3 class="h3">계산 방법</h3>
-  <ul class="steps"><li><b>가격</b> 서울 가락시장 그날 경락 건마다 경락가 × 수량을 더한 금액 ÷ 중량(단량 kg × 수량)의 합 = 원/kg. 주·월은 그 기간 합계로 다시 나눕니다. 그날 가운데값의 6배 넘게 벗어난 건은 입력 오류로 보고 뺍니다.</li><li><b>거래량</b> 경락 중량 합계(톤).</li><li><b>전년</b> 일별은 1년 전 앞뒤 3일의 하루 평균, 주별은 52주 전 같은 주, 월별은 작년 같은 달. 진행 중인 주·달은 같은 날 수만큼만 비교합니다.</li><li><b>평년</b> 지난 5년 같은 기간 중 가장 높은 해와 낮은 해를 뺀 3년 평균(5년이 안 되면 있는 해의 평균).</li><li><b>상자 환산</b> 사과 10kg, 배 15kg, 포도 2kg, 복숭아 4.5kg, 감귤 5kg, 단감 10kg.</li><li>수입 과일은 뺍니다.</li></ul></div>
+  <ul class="steps"><li><b>등급</b> 상(2등) 경락 건만 씁니다(관리 설정 config/sources.json의 grades로 바꿀 수 있음).</li><li><b>가격</b> 서울 가락시장 그날 경락 건마다 경락가 × 수량을 더한 금액 ÷ 중량(단량 kg × 수량)의 합 = 원/kg. 주·월은 그 기간 합계로 다시 나눕니다. 그날 가운데값의 6배 넘게 벗어난 건은 입력 오류로 보고 뺍니다.</li><li><b>거래량</b> 경락 중량 합계(톤).</li><li><b>전년</b> 일별은 1년 전 앞뒤 3일의 하루 평균, 주별은 52주 전 같은 주, 월별은 작년 같은 달. 진행 중인 주·달은 같은 날 수만큼만 비교합니다.</li><li><b>평년</b> 지난 5년 같은 기간 중 가장 높은 해와 낮은 해를 뺀 3년 평균(5년이 안 되면 있는 해의 평균).</li><li><b>상자 환산</b> 사과 10kg, 배 15kg, 포도 2kg, 복숭아 4.5kg, 감귤 5kg, 단감 10kg.</li><li>수입 과일은 뺍니다.</li></ul></div>
  <a class="card adminlink" href="#admin"><span><b>관리자 메뉴</b><span class="eyebrow">API 인증키, 자료원 켜기·끄기, 수집 실행</span></span><span aria-hidden="true">›</span></a>
  <div class="card"><h3 class="h3">자료 출처</h3>
   <ul class="steps"><li>가격·거래량: 서울특별시농수산식품공사 오픈데이터 법인별 경락가(서울 가락시장 6개 청과법인: 서울·농협·중앙·동부팜·한국·대아). 다른 시장 자료는 쓰지 않습니다.</li><li>과일 뉴스: 구글 뉴스(필요하면 네이버 뉴스 검색도). 기사 제목과 링크만 보여 주고, 누르면 원래 언론사 기사로 갑니다.</li><li>과일 아이콘: Microsoft Fluent Emoji(MIT 라이선스), 배·단감은 이를 바탕으로 다듬음</li></ul></div>
@@ -560,7 +560,7 @@ function renderList(){
  $("cards").innerHTML=items.length?items.map(tile).join(""):`<div class="tile empty">${st.grp==="fav"?"아직 즐겨찾기가 없습니다. 품목 상세 화면 오른쪽 위 ☆를 누르면 여기에 모입니다.":"이 그룹은 비어 있습니다. 그룹 편집에서 품목·품종을 넣어 주세요."}</div>`;
  const latest=FRUITS.map(([id,name])=>[name,buckets(id,"","week",1).at(-1)]).filter(x=>x[1]);
  const last=Math.max(...latest.map(x=>x[1].e));
- if(isFinite(last)){const d=ds(last);$("listDate").textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일까지 · 이번 주 평균 · 가락시장`}
+ if(isFinite(last)){const d=ds(last);$("listDate").textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일까지 · 이번 주 평균 · 서울 가락시장${sample?"":" "+gradeTxt()}`}
  const w=latest.map(([n,b])=>[n,pct(b.p,b.pn)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
  if(w.length){const hi=w.filter(x=>x[1]>=5).slice(0,2),lo=w.filter(x=>x[1]<=-5).slice(-2);
   const j=a=>a.map(x=>x[0]).join("·"),eun=a=>{const c=a.at(-1)[0].at(-1).charCodeAt(0)-44032;return c>=0&&c%28?"은":"는"};
@@ -642,7 +642,8 @@ function drawChart(svgId,tipId,lgId,bs,kind){
 }
 let cur=[];
 /* ── 가락시장 공사 자료 (법인별 경락가) ── */
-const GK={},gkSt={day:null,tab:"ddd"};
+const GK={},gkSt={day:null,tab:"corp"};
+const GRADES=()=>meta?.grades||["상"];const gradeOk=r=>GRADES().some(g=>String(r[1]).startsWith(g));const gradeTxt=()=>GRADES().map(g=>g==="특"?"특(1등)":g==="상"?"상(2등)":g).join("·");
 const SIDO={"경상북도":"경북","경상남도":"경남","전라북도":"전북","전북특별자치도":"전북","전라남도":"전남","충청북도":"충북","충청남도":"충남","강원도":"강원","강원특별자치도":"강원","제주특별자치도":"제주","제주도":"제주","경기도":"경기","서울특별시":"서울","세종특별자치시":"세종","전남광주통합특별시":"전남","대구경북통합특별시":"경북"};
 const sangiShort=t=>{const [a,b]=String(t||"").split(/\s+/);if(!a)return"미상";const s=SIDO[a]||a.replace(/(광역시|특별시)$/,"");return b?`${s} ${b}`:s};
 function gvCanon(n,fruit){let x=String(n||"").replace(new RegExp(`\\(?${fruit}\\)?`,"g"),"").replace(/\s+/g,"");
@@ -656,10 +657,10 @@ async function renderGarak(){const id=st.fruit,f=fruitOf(id),[,name,box]=f;const
  if(!days.includes(gkSt.day))gkSt.day=days[0];
  $("gkDays").innerHTML=days.slice(0,7).map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===gkSt.day}">${+d.slice(5,7)}/${+d.slice(8)}</button>`).join("");
  const want=st.variety?gvCanon(st.variety,name):null;
- const rows=D[gkSt.day].filter(r=>!want||gvCanon(r[0],name)===want);
+ const rows=D[gkSt.day].filter(r=>gradeOk(r)&&(!want||gvCanon(r[0],name)===want));
  const sum=rs=>{let q=0,a=0,k=0;for(const r of rs){q+=r[6];a+=r[7];k+=r[8]}return{q,a,k,p:k?a/k:null}};
- const T=sum(rows);const prev=days[days.indexOf(gkSt.day)+1],P=prev?sum(D[prev].filter(r=>!want||gvCanon(r[0],name)===want)):null;
- $("gkWhen").textContent=`가락시장 공사 · ${gkSt.day}${want?` · ${vn(st.variety)}`:""}`;
+ const T=sum(rows);const prev=days[days.indexOf(gkSt.day)+1],P=prev?sum(D[prev].filter(r=>gradeOk(r)&&(!want||gvCanon(r[0],name)===want))):null;
+ $("gkWhen").textContent=`서울 가락시장 · ${gradeTxt()} · ${gkSt.day}${want?` · ${vn(st.variety)}`:""}`;
  $("gkHead").innerHTML=T.p?`<b>${fmt(T.p)}<small style="font-size:14px;font-weight:500"> 원/kg</small></b><span>${box}kg ${fmt(T.p*box/1e4,1)}만원 · ${fmt(T.k/1000,1)}톤</span>${P&&P.p?pill("전 거래일",pct(T.p,P.p)):""}`:`<span>이날 ${want?"이 품종 ":""}거래가 없습니다</span>`;
  const key={ddd:r=>r[1]||"미상",corp:r=>r[2]||"미상",sangi:r=>sangiShort(r[3]),var:r=>gvCanon(r[0],name)}[gkSt.tab];
  const g={};for(const r of rows){(g[key(r)]??=[]).push(r)}

@@ -29,10 +29,21 @@ def canon(name, fruit):
     return x or "기타"
 
 
+def grades():
+    """config/sources.json 의 garak_official.grades (예: ["상"]) 로 시작하는 등급만 씁니다."""
+    try:
+        g = json.loads((ROOT / "config" / "sources.json").read_text("utf-8")).get("garak_official", {}).get("grades")
+    except Exception:
+        g = None
+    return g or ["상"]
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    G = grades()
     meta = {"fetched_at": dt.datetime.now(KST).isoformat(timespec="minutes"), "market": "서울 가락시장",
-            "source": "서울시농수산식품공사 오픈데이터 법인별 경락가 (6개 청과법인)", "fruits": []}
+            "source": "서울시농수산식품공사 오픈데이터 법인별 경락가 (6개 청과법인)", "grades": None, "fruits": []}
+    meta["grades"] = G
     total = 0
     for fid, name, box in FRUITS:
         days = {}
@@ -43,6 +54,8 @@ def main():
             kg = amt = 0.0
             var = {}
             for r in days[d]:
+                if not any(str(r[1]).startswith(g) for g in G):
+                    continue
                 k, a = float(r[8] or 0), float(r[7] or 0)
                 if k <= 0:
                     continue

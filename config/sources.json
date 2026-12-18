@@ -8,7 +8,11 @@
  },
  "garak_official": {
   "enabled": true,
-  "recent_days": 7
+  "recent_days": 7,
+  "grades": [
+   "상"
+  ],
+  "_등급": "앱에 게시할 등급(이 글자로 시작하는 등급): 특, 상, 보통 …"
  },
  "news": {
   "enabled": true,

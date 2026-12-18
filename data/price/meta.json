@@ -1,13 +1,16 @@
 {
- "fetched_at": "2026-12-18T15:33+09:00",
+ "fetched_at": "2026-12-18T15:39+09:00",
  "market": "서울 가락시장",
  "source": "서울시농수산식품공사 오픈데이터 법인별 경락가 (6개 청과법인)",
+ "grades": [
+  "상"
+ ],
  "fruits": [
   {
    "id": "apple",
    "name": "사과",
    "box_kg": 10,
-   "days": 7,
+   "days": 6,
    "first": "2026-12-11",
    "last": "2026-12-18"
   },
@@ -23,7 +26,7 @@
    "id": "grape",
    "name": "포도",
    "box_kg": 2,
-   "days": 7,
+   "days": 6,
    "first": "2026-12-11",
    "last": "2026-12-18"
   },
@@ -31,25 +34,25 @@
    "id": "peach",
    "name": "복숭아",
    "box_kg": 4.5,
-   "days": 1,
-   "first": "2026-12-18",
-   "last": "2026-12-18"
+   "days": 0,
+   "first": null,
+   "last": null
   },
   {
    "id": "mandarin",
    "name": "감귤",
    "box_kg": 5,
-   "days": 7,
-   "first": "2026-12-11",
-   "last": "2026-12-18"
+   "days": 0,
+   "first": null,
+   "last": null
   },
   {
    "id": "sweetpers",
    "name": "단감",
    "box_kg": 10,
-   "days": 6,
-   "first": "2026-12-11",
-   "last": "2026-12-18"
+   "days": 1,
+   "first": "2026-12-14",
+   "last": "2026-12-14"
   }
  ]
 }
