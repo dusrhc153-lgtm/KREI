@@ -861,7 +861,8 @@ fetch("data/news.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{
 const naverUrl=q=>"https://search.naver.com/search.naver?where=news&sort=1&query="+encodeURIComponent(q);
 function ago(iso){const m=(Date.now()-new Date(iso))/6e4;if(m<60)return`${Math.max(1,Math.round(m))}분 전`;if(m<1440)return`${Math.round(m/60)}시간 전`;const d=Math.round(m/1440);return d<8?`${d}일 전`:iso.slice(5,10).replace("-","/")}
 const safeUrl=u=>/^https?:\/\//.test(u||"")?u:"#";
-const item=(n,fid,tag)=>`<a class="it" href="${esc(safeUrl(n.u))}" target="_blank" rel="noopener"><img src="${VIMG(fid,tag)}" alt=""><span><b>${tag?`<span class="tag">${esc(tag)}</span>`:""}${esc(n.t)}</b><div class="meta">${esc(n.s||"")} · ${esc(ago(n.at))}</div></span></a>`;
+const newsUrl=n=>/news\.google\.com/.test(n.u||"")?naverUrl(n.t):safeUrl(n.u); // 원문 주소를 못 찾은 기사는 제목으로 검색
+const item=(n,fid,tag)=>`<a class="it" href="${esc(newsUrl(n))}" target="_blank" rel="noopener"><img src="${VIMG(fid,tag)}" alt=""><span><b>${tag?`<span class="tag">${esc(tag)}</span>`:""}${esc(n.t)}</b><div class="meta">${esc(n.s||"")} · ${esc(ago(n.at))}</div></span></a>`;
 function renderNews(){
  const has=NEWS&&NEWS.items&&Object.values(NEWS.items).some(a=>a.length);
  // 시세 화면: 전 품목 최신 4건

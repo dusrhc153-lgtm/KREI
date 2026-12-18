@@ -84,6 +84,35 @@ def parse_rss(raw: bytes) -> list[dict]:
     return out
 
 
+def google_real_url(link: str) -> str | None:
+    """구글 뉴스 중계 주소(news.google.com/rss/articles/…)를 원래 기사 주소로 바꿉니다. 실패하면 None."""
+    m = re.search(r"/articles/([^?/]+)", link or "")
+    if not m or "news.google.com" not in link:
+        return None
+    aid = m.group(1)
+    try:
+        req = urllib.request.Request(f"https://news.google.com/articles/{aid}?hl=ko&gl=KR&ceid=KR:ko", headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            page = r.read().decode("utf-8", "replace")
+        sg = re.search(r'data-n-a-sg="([^"]+)"', page)
+        ts = re.search(r'data-n-a-ts="([^"]+)"', page)
+        if not sg or not ts:
+            return None
+        inner = json.dumps(["garturlreq", [["X", "X", ["X", "X"], None, None, 1, 1, "KR:ko", None, 1, None, None, None, None, None, 0, 1],
+                                           "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0], aid, int(ts.group(1)), sg.group(1)])
+        body = urllib.parse.urlencode({"f.req": json.dumps([[["Fbv4je", inner]]])}).encode()
+        req = urllib.request.Request("https://news.google.com/_/DotsSplashUi/data/batchexecute", data=body,
+                                     headers={"Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            txt = r.read().decode("utf-8", "replace")
+        data = json.loads(txt.split("\n\n", 1)[1])
+        url = json.loads(data[0][2])[1]
+        return url if url.startswith("http") else None
+    except Exception as e:  # 바꾸지 못하면 앱이 제목 검색 링크로 대신 엽니다
+        print("구글 주소 변환 실패:", e)
+        return None
+
+
 def source_of(link: str) -> str:
     host = urllib.parse.urlparse(link).hostname or ""
     return re.sub(r"^(www|m|news)\.", "", host)
@@ -108,12 +137,15 @@ def main():
         print("네이버 키가 없어 구글 뉴스 RSS만 씁니다.")
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"items": {}}
     cutoff = dt.datetime.now(KST) - dt.timedelta(days=KEEP_DAYS)
-    out, fails = {}, []
+    out, fails, fixes = {}, [], [0]
     for fid, t in TOPICS.items():
         seen, rows = set(), []
         for it in old.get("items", {}).get(fid, []):
             if not ok(it, t["must"]):
                 continue
+            if "news.google.com" in (it.get("u") or "") and fixes[0] < 80:
+                fixes[0] += 1
+                it["u"] = google_real_url(it["u"]) or it["u"]
             rows.append(it)
             seen.add(re.sub(r"\W", "", it["t"])[:30])
         for q, (ename, fn) in [(q, e) for q in t["q"] for e in engines]:
@@ -133,6 +165,8 @@ def main():
                 link = it.get("originallink") or it.get("link")
                 row = {"t": title, "d": desc[:160], "u": link, "n": it.get("link"), "s": it.get("press") or source_of(link), "at": d.isoformat(timespec="minutes")}
                 if ok(row, t["must"]):
+                    if "news.google.com" in (row["u"] or ""):
+                        row["u"] = google_real_url(row["u"]) or row["u"]
                     rows.append(row)
         rows = [r for r in rows if dt.datetime.fromisoformat(r["at"]) >= cutoff]
         rows.sort(key=lambda r: r["at"], reverse=True)
