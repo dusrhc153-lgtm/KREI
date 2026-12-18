@@ -1,6 +1,6 @@
 """매일 아침 휴대폰으로 시세 알림을 보냅니다 (웹 푸시).
 
-- 알림 받을 기기는 GitHub Secrets의 PUSH_SUB_… 에 하나씩 들어 있습니다(앱에서 '알림 받기'를 누르면 생김).
+- 알림 받을 기기는 GitHub Secrets의 PUSH_SUB_1 ~ PUSH_SUB_8 에 하나씩 들어 있습니다(앱에서 '알림 받기'를 누르면 생김).
 - 보내는 내용은 data/widget.json(아이폰 위젯과 같은 요약)에서, 기기마다 고른 품목만 뽑습니다.
 - VAPID_PRIVATE_KEY 는 관리자 메뉴의 '알림 준비'가 만들어 Secrets에 넣습니다.
 """
@@ -16,6 +16,7 @@ from status import record  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 WIDGET = ROOT / "data" / "widget.json"
 REPO = os.environ.get("GITHUB_REPOSITORY", "dusrhc153-lgtm/KREI")
+SLOTS = 8  # 휴대폰 최대 8대 (관리자 메뉴가 PUSH_SUB_1~8 칸을 채움)
 SITE = f"https://{REPO.split('/')[0].lower()}.github.io/{REPO.split('/')[1]}/"
 
 
@@ -52,9 +53,8 @@ def message(data, wanted):
 
 
 def main():
-    secrets = json.loads(os.environ.get("SECRETS_JSON") or "{}")
-    priv = (os.environ.get("VAPID_PRIVATE_KEY") or secrets.get("VAPID_PRIVATE_KEY") or "").strip()
-    subs = {k: v for k, v in secrets.items() if k.startswith("PUSH_SUB_")}
+    priv = (os.environ.get("VAPID_PRIVATE_KEY") or "").strip()
+    subs = {f"PUSH_SUB_{i}": os.environ[f"PUSH_SUB_{i}"] for i in range(1, SLOTS + 1) if os.environ.get(f"PUSH_SUB_{i}", "").strip()}
     if not priv or not subs:
         msg = "알림 준비 전(VAPID 키 없음)" if not priv else "알림 받는 기기가 없습니다"
         print(msg)

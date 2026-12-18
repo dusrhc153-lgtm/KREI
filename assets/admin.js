@@ -95,13 +95,22 @@
     if (!/^https:\/\//.test(j?.s?.endpoint || "") || !j.s.keys?.p256dh || !j.s.keys?.auth) throw new Error("알림 코드가 깨졌습니다");
     return { s: j.s, items: Array.isArray(j.items) ? j.items.map(String).slice(0, 12) : [], name: String(j.name || "휴대폰").slice(0, 20) };
   }
+  const SLOTS = 8;
   async function addPush(code) {
     const p = parsePush(code);
     const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p.s.endpoint)));
-    const name = "PUSH_SUB_" + [...h.slice(0, 5)].map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase();
-    await saveSecret(name, JSON.stringify(p));
-    await loadSecrets(); render();
-    return name;
+    const id = [...h.slice(0, 5)].map(x => x.toString(16).padStart(2, "0")).join("");
+    cfg ??= {}; cfg.push ??= {}; const devs = cfg.push.devices ??= [];
+    let d = devs.find(x => x.id === id);
+    if (!d) {
+      const used = new Set(devs.map(x => x.slot)), slot = [...Array(SLOTS)].map((_, i) => i + 1).find(i => !used.has(i));
+      if (!slot) throw new Error(`휴대폰은 ${SLOTS}대까지입니다. 안 쓰는 기기를 지워 주세요`);
+      d = { slot, id }; devs.push(d);
+    }
+    Object.assign(d, { name: p.name, items: p.items, added: new Date().toISOString().slice(0, 10) });
+    await saveSecret(`PUSH_SUB_${d.slot}`, JSON.stringify(p));
+    await saveConfig(); await loadSecrets(); render();
+    return `${p.name} · ${d.slot}번 칸`;
   }
   async function pushReady() {
     if (cfg?.push?.vapid_public && secretsSet?.VAPID_PRIVATE_KEY) return toast("이미 준비돼 있습니다");
@@ -115,14 +124,14 @@
   }
   function renderPush() {
     const on = connected();
-    const subs = Object.entries(secretsSet || {}).filter(([k]) => k.startsWith("PUSH_SUB_"));
+    const devs = cfg?.push?.devices || [];
     const ready = !!(cfg?.push?.vapid_public && secretsSet?.VAPID_PRIVATE_KEY);
     const st = status.push || {};
     $("adPush").innerHTML = !on ? '<p class="eyebrow">연결하면 보입니다</p>' :
       `<p class="eyebrow" style="margin:0 0 6px"><i class="dot ${ready ? "ok" : ""}"></i>${ready ? "알림 준비됨" : "알림 준비 전"}${st.last_run ? ` · 마지막 발송 ${esc(when(st.last_run))} · ${esc(st.message || "")}` : ""}</p>` +
-      (subs.length ? subs.map(([k, t]) => `<div class="sec"><div class="h"><span><b>휴대폰</b> <code>${k}</code></span><span class="eyebrow">등록 ${esc(when(t))} <button class="btn" type="button" data-pdel="${k}">삭제</button></span></div></div>`).join("")
+      (devs.length ? devs.map(d => `<div class="sec"><div class="h"><span><b>${esc(d.name || "휴대폰")}</b> <span class="eyebrow">${d.slot}번 칸 · ${esc((d.items || []).join(", ") || "6개 품목 전체")}</span></span><span class="eyebrow">${esc(d.added || "")} <button class="btn" type="button" data-pdel="${d.slot}">삭제</button></span></div></div>`).join("")
         : '<p class="eyebrow">알림 받는 휴대폰이 아직 없습니다</p>');
-    $("adPushReady").disabled = !on || ready; $("adPushAdd").disabled = !on; $("adPushTest").disabled = !on || !ready || !subs.length;
+    $("adPushReady").disabled = !on || ready; $("adPushAdd").disabled = !on || !ready; $("adPushTest").disabled = !on || !ready || !devs.length;
   }
   function readForm() {
     if (!cfg) return;
@@ -190,7 +199,11 @@
   $("adPush").onclick = async e => {
     const d = e.target.closest("[data-pdel]"); if (!d) return;
     if (d.dataset.confirm !== "1") { d.dataset.confirm = "1"; d.textContent = "정말 삭제"; setTimeout(() => { d.dataset.confirm = ""; d.textContent = "삭제"; }, 4000); return; }
-    try { await gh(`/repos/${repo}/actions/secrets/${d.dataset.pdel}`, { method: "DELETE" }); await loadSecrets(); render(); toast("삭제했습니다"); } catch (err) { toast("삭제 실패: " + err.message); }
+    const slot = +d.dataset.pdel;
+    try {
+      try { await gh(`/repos/${repo}/actions/secrets/PUSH_SUB_${slot}`, { method: "DELETE" }); } catch (err) { if (!/^404/.test(err.message)) throw err; }
+      cfg.push.devices = (cfg.push.devices || []).filter(x => x.slot !== slot); await saveConfig(); await loadSecrets(); render(); toast("삭제했습니다");
+    } catch (err) { toast("삭제 실패: " + err.message); }
   };
   addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); } });
 

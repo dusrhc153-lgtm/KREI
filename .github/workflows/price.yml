@@ -57,7 +57,15 @@ jobs:
         if: ${{ !cancelled() && (github.event.schedule == '0 22 * * *' || github.event.inputs.only == 'push') }}
         continue-on-error: true
         env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUB_1: ${{ secrets.PUSH_SUB_1 }}
+          PUSH_SUB_2: ${{ secrets.PUSH_SUB_2 }}
+          PUSH_SUB_3: ${{ secrets.PUSH_SUB_3 }}
+          PUSH_SUB_4: ${{ secrets.PUSH_SUB_4 }}
+          PUSH_SUB_5: ${{ secrets.PUSH_SUB_5 }}
+          PUSH_SUB_6: ${{ secrets.PUSH_SUB_6 }}
+          PUSH_SUB_7: ${{ secrets.PUSH_SUB_7 }}
+          PUSH_SUB_8: ${{ secrets.PUSH_SUB_8 }}
         run: |
           pip install -q pywebpush==2.0.3
           python collect/push/send.py
