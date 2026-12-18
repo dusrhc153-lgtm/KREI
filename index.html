@@ -208,6 +208,14 @@ body[data-mode=list] #v-home .main{display:none!important}body[data-mode=detail]
 .tile .pills{margin-top:2px;gap:4px}.tile .pill{font-size:12px;padding:1px 6px}
 .tile svg{width:100%;height:34px;margin-top:4px}
 .tile .v{font-size:12px;color:var(--mute)}
+.tile .tv{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:7px;margin-top:4px}
+.tile .tv b{color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums;margin:0 1px}
+.vcard{display:grid;gap:10px}
+.vtop{display:flex;align-items:center;gap:10px}.vtop img{width:40px;height:40px;flex:none}.vtop .t{flex:1;min-width:0}.vtop .t b{font-size:17px}
+.vtop .n{text-align:right}.vtop .n b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.vtop .n small{font-size:13px;color:var(--mute);margin-left:2px}
+.vbars{width:100%;height:84px;display:block}
+.vsplit{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 18px}
+.vsplit h4{margin:4px 0 2px;font-size:12px;color:var(--mute);font-weight:600}
 .tile.empty{cursor:default;grid-column:1/-1;color:var(--mute);font-size:14px;line-height:1.6}
 .star{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
 .star svg{width:26px;height:26px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}
@@ -264,7 +272,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
    <div class="gkhead" id="gkHead"></div>
    <div class="seg" id="gkTab" role="tablist" style="margin:12px 0 6px"><button type="button" data-g="corp" aria-pressed="true">법인</button><button type="button" data-g="sangi" aria-pressed="false">산지</button><button type="button" data-g="var" aria-pressed="false">품종</button></div>
    <div id="gkList"></div>
-   <p class="eyebrow" style="margin:8px 0 0">서울시농수산식품공사 오픈데이터(6개 청과법인 경락 건). 원/kg = 경락가 × 수량 ÷ 중량. 상자값은 품목 기준 상자 무게로 환산.</p>
+   <p class="eyebrow" style="margin:8px 0 0">서울시농수산식품공사 오픈데이터(6개 청과법인 경락 건). 상품(상·2등) 거래만. 가격은 고른 무게 단위 한 상자 값(경락가 × 수량 합 ÷ 수량 합), kg당 값은 금액 ÷ 중량.</p>
   </div>
   <div class="card"><div class="eyebrow" id="newsWhen">최신 뉴스</div><h2 style="font-size:18px" id="newsTitle">뉴스</h2><div class="news" id="newsFruit"></div></div>
   <div class="card">
@@ -275,6 +283,15 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   </div>
   <p class="foot" style="padding:0 4px">가락시장 정산 기준 · 원/kg 거래량 가중 평균. 계산 방법은 <a href="#about">정보</a> 화면에 있습니다.</p>
  </div>
+</main>
+<main class="page view stackv" id="v-volume" hidden>
+ <div class="card">
+  <div class="eyebrow" id="volDate">거래량</div>
+  <h2>품목별 거래량</h2>
+  <p class="eyebrow" style="margin:0" id="volNote">서울 가락시장 상품(상·2등) 거래만 모았습니다. 무게 단위를 모두 합친 중량(톤)입니다.</p>
+  <div class="ctl"><div class="seg" role="group" aria-label="기간 단위" id="vUnit"><button type="button" data-u="day">일별</button><button type="button" data-u="week">주별</button><button type="button" data-u="month">월별</button></div></div>
+ </div>
+ <div id="volList" class="stackv" style="max-width:none"></div>
 </main>
 <main class="page view stackv" id="v-compare" hidden>
  <div class="card">
@@ -494,8 +511,12 @@ const allRows=id=>unitsOf(id).length?unitsOf(id).flatMap(t=>t.rows):store[id]?.r
 const boxOf=(id,v="")=>unitFor(id,v)?.kg||store[id]?.box_kg||FRUITS.find(f=>f[0]===id)?.[2];
 /* ── 계산 ── */
 const cache={};
-function daily(id,variety){
- const rows=rowsOf(id,variety),k=id+"|"+variety+"|"+(unitTxt(id,variety));if(cache[k])return cache[k];if(!rows.length)return cache[k]={n0:0,n1:-1,kg:[],amt:[],cnt:[],last:null};
+const MR={};
+function mergedRows(id){if(MR[id]&&MR[id].n===unitsOf(id).length)return MR[id].rows;const m={};
+ for(const r of allRows(id)){const t=m[r[0]]??=[r[0],0,0,{}];t[1]+=r[1];t[2]+=r[2];for(const [k,v] of Object.entries(r[3]||{})){const a=t[3][k]??=[0,0];a[0]+=v[0];a[1]+=v[1]}}
+ const rows=Object.values(m).sort((a,b)=>a[0]<b[0]?-1:1);MR[id]={n:unitsOf(id).length,rows};return rows}
+function daily(id,variety,all=false){
+ const rows=all?mergedRows(id):rowsOf(id,variety),k=id+"|"+variety+"|"+(all?"*":unitTxt(id,variety));if(cache[k])return cache[k];if(!rows.length)return cache[k]={n0:0,n1:-1,kg:[],amt:[],cnt:[],last:null};
  const n0=dn(rows[0][0]),n1=dn(rows.at(-1)[0]),L=n1-n0+2;
  const kg=new Float64Array(L),amt=new Float64Array(L),cnt=new Float64Array(L);
  for(const r of rows){const i=dn(r[0])-n0+1;let a=r[1],b=r[2];if(variety){const v=r[3]?.[variety];if(!v)continue;[a,b]=v}kg[i]=a;amt[i]=b;cnt[i]=a>0?1:0}
@@ -527,8 +548,8 @@ function val(S,u,daywin){ // 가격, 거래량(일별 비교 구간은 하루 �
 }
 function normal(xs){xs=xs.filter(x=>x!=null&&isFinite(x));if(!xs.length)return null;
  if(xs.length>=5){xs.sort((a,b)=>a-b);xs=xs.slice(1,-1)}return xs.reduce((a,b)=>a+b,0)/xs.length}
-function buckets(id,variety,u,count){
- const D=daily(id,variety);if(D.last==null)return[];
+function buckets(id,variety,u,count,all=false){
+ const D=daily(id,variety,all);if(D.last==null)return[];
  const out=[];let s=bucketStart(D.last,u);
  while(out.length<count&&s>=D.n0-31){
   const e=Math.min(bucketEnd(s,u),D.last),cur=sum(D,s,e);
@@ -572,8 +593,9 @@ function tile(k,i=0){
  const [id,v]=parseKey(k),f=fruitOf(id,v);if(!f)return"";const [,name0,box]=f,name=name0;
  const bs=buckets(id,v,"week",26),b=bs.at(-1),py=b&&pct(b.p,b.py),pn=b&&pct(b.p,b.pn);
  return`<button type="button" class="tile" style="--i:${i}" data-k="${esc(k)}"><span class="top"><img src="${VIMG(id,v)}" alt=""><span><b>${name}${v?" "+esc(vn(v)):""}</b><small>${b?`${+ds(b.s).slice(5,7)}.${+ds(b.s).slice(8)}~${+ds(Math.min(b.e,lastDay())).slice(5,7)}.${+ds(Math.min(b.e,lastDay())).slice(8)}${b.partial?" 진행 중":""}`:"자료 없음"}</small></span></span>
-  <span class="p">${b?fmt(b.p):"–"}<small>원/kg</small></span><span class="v">${b?`${box}kg ${fmt(b.p*box/1e4,1)}만원 · 거래 ${fmt(b.v/1000,0)}톤`:""}</span>
-  <span class="pills">${pill("전년",py)}${pill("평년",pn)}</span>${spark(bs,(py??0)>=0).replace('viewBox="0 0 60 28"','viewBox="0 0 60 28" preserveAspectRatio="none"')}</button>`}
+  <span class="p">${b?fmt(b.p*box):"–"}<small>원/${esc(unitTxt(id,v)||box+"kg")}</small></span>
+  <span class="pills">${pill("전년",py)}${pill("평년",pn)}</span>
+  <span class="tv"><span>거래량 <b>${b?fmt(b.v/1000,b.v<10000?1:0):"–"}</b>톤</span>${b?pill("전년",pct(b.v,b.vy)):""}</span>${spark(bs,(py??0)>=0).replace('viewBox="0 0 60 28"','viewBox="0 0 60 28" preserveAspectRatio="none"')}</button>`}
 function renderList(){
  if(st.grp!=="all"&&st.grp!=="fav"&&!st.groups[+st.grp.slice(1)])st.grp="all";
  const chips=[["fav","★ 즐겨찾기"],...st.groups.map((g,i)=>["g"+i,g.name]),["all","전체 품목"]];
@@ -582,7 +604,7 @@ function renderList(){
  $("cards").innerHTML=items.length?items.map(tile).join(""):`<div class="tile empty">${st.grp==="fav"?"아직 즐겨찾기가 없습니다. 품목 상세 화면 오른쪽 위 ☆를 누르면 여기에 모입니다.":"이 그룹은 비어 있습니다. 그룹 편집에서 품목·품종을 넣어 주세요."}</div>`;
  const latest=FRUITS.map(([id,name])=>[name,buckets(id,"","week",1).at(-1)]).filter(x=>x[1]);
  const last=Math.max(...latest.map(x=>x[1].e));
- if(isFinite(last)){const d=ds(last);$("listDate").textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일까지 · 이번 주 평균 · 서울 가락시장${sample?"":" "+gradeTxt()}`}
+ if(isFinite(last)){const d=ds(last);$("listDate").textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일까지 · 이번 주 · 서울 가락시장${sample?"":" 상품("+gradeTxt()+")"} 기준`}
  const w=latest.map(([n,b])=>[n,pct(b.p,b.pn)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
  if(w.length){const hi=w.filter(x=>x[1]>=5).slice(0,2),lo=w.filter(x=>x[1]<=-5).slice(-2);
   const j=a=>a.map(x=>x[0]).join("·"),eun=a=>{const c=a.at(-1)[0].at(-1).charCodeAt(0)-44032;return c>=0&&c%28?"은":"는"};
@@ -621,8 +643,8 @@ $("grpImport").onclick=()=>{try{const c=$("grpCode").value.trim().replace(/^KREI
  $("grpCode").value="";save();renderDlg();toast("가져왔습니다")}catch(e){toast("코드를 읽을 수 없습니다")}};
 function niceStep(r){const p=10**Math.floor(Math.log10(r||1)),f=r/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 const calm=matchMedia("(prefers-reduced-motion: reduce)");
-function countTo(el,to){const from=el._v??to*.9,t0=performance.now(),D=calm.matches?0:690;el._v=to;cancelAnimationFrame(el._raf);
- const step=t=>{const k=D?Math.min(1,(t-t0)/D):1,e=1-Math.pow(1-k,3);el.innerHTML=`${fmt(from+(to-from)*e)}<small>원/kg</small>`;if(k<1)el._raf=requestAnimationFrame(step)};el._raf=requestAnimationFrame(step)}
+function countTo(el,to,suf="원/kg"){const from=el._v??to*.9,t0=performance.now(),D=calm.matches?0:690;el._v=to;cancelAnimationFrame(el._raf);
+ const step=t=>{const k=D?Math.min(1,(t-t0)/D):1,e=1-Math.pow(1-k,3);el.innerHTML=`${fmt(from+(to-from)*e)}<small>${suf}</small>`;if(k<1)el._raf=requestAnimationFrame(step)};el._raf=requestAnimationFrame(step)}
 function drawChart(svgId,tipId,lgId,bs,kind){
  const svg=$(svgId),tip=$(tipId),W=svg.clientWidth||600,H=svg.clientHeight||230,u=st.unit;
  const isP=kind==="p",k1=isP?"p":"v",ky=isP?"py":"vy",kn=isP?"pn":"vn",sc=isP?1:1/1000;
@@ -662,7 +684,9 @@ function drawChart(svgId,tipId,lgId,bs,kind){
   tip.style.display="block";const tx=x(i)/W*r.width;tip.style.left=Math.min(r.width-tip.offsetWidth,Math.max(0,tx>r.width/2?tx-tip.offsetWidth-12:tx+12))+"px";tip.style.top="0px"};
  hit.onpointermove=show;hit.onpointerdown=show;hit.onpointerleave=()=>{tip.style.display="none";cx.setAttribute("opacity","0");cd.setAttribute("opacity","0")};
 }
-let cur=[];
+let cur=[],curP=[];
+const toBox=(bs,box)=>bs.map(b=>({...b,p:b.p!=null?b.p*box:null,py:b.py!=null?b.py*box:null,pn:b.pn!=null?b.pn*box:null}));
+const BASIS="서울 가락시장 상품(상·2등) 기준";
 /* ── 가락시장 공사 자료 (법인별 경락가) ── */
 const GK={},gkSt={day:null,tab:"corp"};
 const ulab=u=>{const m=String(u||"").trim().toLowerCase().match(/^([\d.]+)\s*(kg|g)/);if(!m)return String(u||"").trim();const v=m[2]==="g"?+m[1]/1000:+m[1];return `${+v.toFixed(3)}kg`};
@@ -685,13 +709,13 @@ async function renderGarak(){const id=st.fruit,f=fruitOf(id,st.variety),[,name,b
  const sum=rs=>{let q=0,a=0,k=0;for(const r of rs){q+=r[6];a+=r[7];k+=r[8]}return{q,a,k,p:k?a/k:null}};
  const T=sum(rows);const prev=days[days.indexOf(gkSt.day)+1],P=prev?sum(D[prev].filter(r=>gradeOk(r)&&uok(r)&&(!want||gvCanon(r[0],name)===want))):null;
  $("gkWhen").textContent=`서울 가락시장 · ${gradeTxt()}${U?` · ${U}`:""} · ${gkSt.day}${want?` · ${vn(st.variety)}`:""}`;
- $("gkHead").innerHTML=T.p?`<b>${fmt(T.p)}<small style="font-size:14px;font-weight:500"> 원/kg</small></b><span>${box}kg ${fmt(T.p*box/1e4,1)}만원 · ${fmt(T.k/1000,1)}톤</span>${P&&P.p?pill("전 거래일",pct(T.p,P.p)):""}`:`<span>이날 ${want?"이 품종 ":""}거래가 없습니다</span>`;
+ $("gkHead").innerHTML=T.p?`<b>${fmt(T.p*box)}<small style="font-size:14px;font-weight:500"> 원 / ${U||box+"kg"}</small></b><span>kg당 ${fmt(T.p)}원 · 거래 ${fmt(T.k/1000,1)}톤</span>${P&&P.p?pill("전 거래일",pct(T.p,P.p)):""}`:`<span>이날 ${want?"이 품종 ":""}거래가 없습니다</span>`;
  const key={ddd:r=>r[1]||"미상",corp:r=>r[2]||"미상",sangi:r=>sangiShort(r[3]),var:r=>gvCanon(r[0],name)}[gkSt.tab];
  const g={};for(const r of rows){(g[key(r)]??=[]).push(r)}
  let list=Object.entries(g).map(([k,rs])=>[k,sum(rs)]).filter(x=>x[1].k>0);
  if(gkSt.tab==="ddd")list.sort((a,b)=>{const n=s=>+(s.match(/(\d+)등/)||[0,9])[1];return n(a[0])-n(b[0])});else list.sort((a,b)=>b[1].k-a[1].k);
  list=list.slice(0,gkSt.tab==="sangi"?10:12);const mx=Math.max(...list.map(x=>x[1].k),1);
- $("gkList").innerHTML=list.map(([k,v])=>`<div class="vrow"><span class="nm" style="font-size:14px;display:flex;align-items:center;gap:6px">${gkSt.tab==="var"?`<img src="${VIMG(id,k)}" alt="" style="width:22px;height:22px;flex:none">`:""}${esc(gkSt.tab==="var"?vn(k):k)}</span><span class="track"><span style="width:${(v.k/mx*100).toFixed(1)}%"></span></span><span class="n">${fmt(v.p)}원</span><span class="s">${fmt(v.k/T.k*100,0)}%</span></div>`).join("")||`<p class="eyebrow">자료 없음</p>`;
+ $("gkList").innerHTML=list.map(([k,v])=>`<div class="vrow"><span class="nm" style="font-size:14px;display:flex;align-items:center;gap:6px">${gkSt.tab==="var"?`<img src="${VIMG(id,k)}" alt="" style="width:22px;height:22px;flex:none">`:""}${esc(gkSt.tab==="var"?vn(k):k)}</span><span class="track"><span style="width:${(v.k/mx*100).toFixed(1)}%"></span></span><span class="n">${fmt(v.p*box)}원</span><span class="s">${fmt(v.k/T.k*100,0)}%</span></div>`).join("")||`<p class="eyebrow">자료 없음</p>`;
 }
 $("gkDays").onclick=e=>{const b=e.target.closest("button");if(b){gkSt.day=b.dataset.d;renderGarak()}};
 $("gkTab").onclick=e=>{const b=e.target.closest("button");if(!b)return;gkSt.tab=b.dataset.g;$("gkTab").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderGarak()};
@@ -717,19 +741,19 @@ function render(){
  if(!b){$("bigPrice").textContent="자료 없음";$("boxLine").textContent="";$("pricePills").innerHTML="";$("period").textContent="";$("volNum").textContent="–";$("volPills").innerHTML=""}
  else{
   $("period").textContent=`${longLabel(b,u)}${b.ny<5?` · 평년 ${b.ny}년 평균`:""}`;
-  countTo($("bigPrice"),b.p);
-  $("boxLine").textContent=`${box}kg 상자 ${fmt(b.p*box)}원 · 전년 ${fmt(b.py)}원 · 평년 ${fmt(b.pn)}원`;
+  countTo($("bigPrice"),b.p*box,`원 / ${UC||box+"kg"}`);
+  $("boxLine").textContent=`${BASIS} · kg당 ${fmt(b.p)}원 · 전년 ${fmt(b.py!=null?b.py*box:null)}원 · 평년 ${fmt(b.pn!=null?b.pn*box:null)}원`;
   $("pricePills").innerHTML=pill(`전${unitWord}`,prev?pct(b.p,prev.p):null)+pill("전년",pct(b.p,b.py))+pill("평년",pct(b.p,b.pn));
   $("volTitle").textContent=u==="day"?`거래량 · ${longLabel(b,u)}`:`거래량 · ${b.partial?"진행 중 ":""}${unitWord} 합계`;
   $("volNum").innerHTML=`${fmt(b.v/1000,1)}<small>톤</small>`;
   $("volPills").innerHTML=(prev&&!b.partial?pill(`전${unitWord}`,pct(b.v,prev.v)):"")+pill("전년",pct(b.v,b.vy))+pill("평년",pct(b.v,b.vn));
  }
- drawChart("chP","tipP","lgP",cur,"p");drawChart("chV","tipV","lgV",cur,"v");
+ curP=toBox(cur,box);drawChart("chP","tipP","lgP",curP,"p");drawChart("chV","tipV","lgV",cur,"v");
  // 품종
  let vh="";
  if(b){const agg={};for(const r of rowsOf(id,st.variety)){const n=dn(r[0]);if(n<b.s||n>b.e)continue;for(const [k,v] of Object.entries(r[3]||{})){agg[k]??=[0,0];agg[k][0]+=v[0];agg[k][1]+=v[1]}}
   const list=Object.entries(agg).sort((a,c)=>c[1][0]-a[1][0]),tk=list.reduce((s,x)=>s+x[1][0],0),mx=list[0]?.[1][0]||1;
-  vh=list.map(([k,[kg,amt]])=>`<div class="vrow"><span class="nm" style="font-size:14px;display:flex;align-items:center;gap:6px"><img src="${VIMG(id,k)}" alt="" style="width:22px;height:22px;flex:none">${esc(vn(k))}</span><span class="track"><span style="width:${(kg/mx*100).toFixed(1)}%"></span></span><span class="n">${fmt(amt/kg)}원</span><span class="s">${fmt(kg/tk*100,0)}%</span></div>`).join("");
+  vh=list.map(([k,[kg,amt]])=>`<div class="vrow"><span class="nm" style="font-size:14px;display:flex;align-items:center;gap:6px"><img src="${VIMG(id,k)}" alt="" style="width:22px;height:22px;flex:none">${esc(vn(k))}</span><span class="track"><span style="width:${(kg/mx*100).toFixed(1)}%"></span></span><span class="n">${fmt(amt/kg*box)}원</span><span class="s">${fmt(kg/tk*100,0)}%</span></div>`).join("");
   $("varTitle").textContent=`품종별 · ${longLabel(b,u)}`}
  $("varList").innerHTML=vh||`<p class="eyebrow">자료 없음</p>`;
  $("tbl").innerHTML=`<thead><tr><th>기간</th><th>원/kg</th><th>전년</th><th>평년</th><th>전년비</th><th>평년비</th><th>거래량(톤)</th><th>전년</th><th>평년</th><th>전년비</th></tr></thead><tbody>`+
@@ -767,7 +791,7 @@ $("span").onchange=e=>{st.span=e.target.value;render()};
 $("unitBar").onclick=e=>{const b=e.target.closest("button");if(!b)return;setUnit(st.fruit,st.variety||"",b.dataset.u);save();render()};
 $("varBar").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.vsel[st.fruit]=b.dataset.v;render();renderNews()};
 $("fruitBar").onclick=e=>{const b=e.target.closest("button");if(b)location.hash="fruit-"+b.dataset.f};
-const roChart=new ResizeObserver(()=>{if(cur.length){drawChart("chP","tipP","lgP",cur,"p");drawChart("chV","tipV","lgV",cur,"v")}});
+const roChart=new ResizeObserver(()=>{if(cur.length){drawChart("chP","tipP","lgP",curP,"p");drawChart("chV","tipV","lgV",cur,"v")}});
 roChart.observe($("chP"));
 /* ── 여러 화면 공통: 기간 하나 계산 ── */
 function bucketAt(D,s,u,cap){
@@ -954,14 +978,38 @@ window.FD={FRUITS,IMG,esc,toast,isSample:()=>sample};
 function openAdmin(){if(window.FDAdmin)return window.FDAdmin.show();const s=document.createElement("script");s.src="assets/admin.js";s.onload=()=>window.FDAdmin.show();document.body.append(s)}
 /* ── 화면 이동 ── */
 let prevV=null,prevMode=null;
+/* ── 거래량 화면 ── */
+st.vu??="week";
+function vbars(bs){const W=600,H=84,n=bs.length;if(!n)return"";const mx=Math.max(...bs.map(b=>Math.max(b.v||0,b.vy||0)),1),bw=Math.max(2,Math.min(W/n-3,22));
+ let g="";bs.forEach((b,i)=>{const x=i*W/n+(W/n-bw)/2,h=Math.max(1,(b.v||0)/mx*(H-16));g+=`<rect x="${x.toFixed(1)}" y="${(H-14-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="var(--s1)" opacity="${i===n-1?1:.4}"><title>${esc(longLabel(b,st.vu))} ${fmt(b.v/1000,1)}톤</title></rect>`});
+ const py=bs.map((b,i)=>b.vy!=null?`${(i*W/n+W/n/2).toFixed(1)},${(H-14-b.vy/mx*(H-16)).toFixed(1)}`:null).filter(Boolean).join(" ");
+ if(py)g+=`<polyline points="${py}" fill="none" stroke="var(--s2)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+ g+=`<text x="0" y="${H-2}" font-size="11" fill="var(--mute)">${esc(label(bs[0],st.vu))}</text><text x="${W}" y="${H-2}" font-size="11" text-anchor="end" fill="var(--mute)">${esc(label(bs[n-1],st.vu))}</text>`;
+ return`<svg class="vbars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="거래량 막대">${g}</svg>`}
+function shareRows(list,tot){const mx=list[0]?.[1]||1;return list.slice(0,6).map(([k,kg,img])=>`<div class="vrow"><span class="nm" style="font-size:14px;display:flex;align-items:center;gap:6px">${img?`<img src="${img}" alt="" style="width:20px;height:20px;flex:none">`:""}${esc(k)}</span><span class="track"><span style="width:${(kg/mx*100).toFixed(1)}%"></span></span><span class="n">${fmt(kg/1000,1)}톤</span><span class="s">${fmt(kg/tot*100,0)}%</span></div>`).join("")}
+function renderVolume(){
+ const u=st.vu,word={day:"일",week:"주",month:"달"}[u],N={day:30,week:26,month:24}[u];
+ document.querySelectorAll("#vUnit button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.u===u));
+ const ld=lastDay();$("volDate").textContent=isFinite(ld)?`${ds(ld)}까지 · 서울 가락시장`:"거래량";
+ $("volList").innerHTML=FRUITS.map(([id,name],i)=>{const bs=buckets(id,"",u,N,true),b=bs.at(-1),prev=bs.at(-2);
+  if(!b)return`<div class="card vcard"><div class="vtop"><img src="${IMG(id)}" alt=""><div class="t"><b>${name}</b><div class="eyebrow">상품 거래 자료 없음</div></div></div></div>`;
+  const byU=[],byV={};for(const t of unitsOf(id)){let k=0;for(const r of t.rows){const n=dn(r[0]);if(n>=b.s&&n<=b.e){k+=r[1];for(const [vv,x] of Object.entries(r[3]||{}))byV[vv]=(byV[vv]||0)+x[0]}}if(k>0)byU.push([t.u,k])}
+  byU.sort((a,c)=>c[1]-a[1]);const lv=Object.entries(byV).sort((a,c)=>c[1]-a[1]).map(([k,x])=>[vn(k),x,VIMG(id,k)]);
+  return`<div class="card vcard"><a class="vtop" href="#fruit-${id}" style="color:inherit;text-decoration:none"><img src="${IMG(id)}" alt=""><span class="t"><b>${name}</b><span class="eyebrow" style="display:block">${esc(longLabel(b,u))}</span></span><span class="n"><b>${fmt(b.v/1000,b.v<10000?1:0)}</b><small>톤</small></span></a>
+   <div class="pills">${prev&&!b.partial?pill(`전${word}`,pct(b.v,prev.v)):""}${pill("전년",pct(b.v,b.vy))}${pill("평년",pct(b.v,b.vn))}</div>
+   ${vbars(bs)}
+   <div class="legend"><span><i style="background:var(--s1)"></i>올해</span><span><i style="background:var(--s2)"></i>전년</span></div>
+   <div class="vsplit"><div><h4>무게 단위별</h4>${shareRows(byU,b.v)}</div><div><h4>품종별</h4>${shareRows(lv,b.v)}</div></div></div>`}).join("");
+}
+$("vUnit").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.vu=b.dataset.u;save();renderVolume()};
 function route(){
  const h=location.hash.slice(1);
  let v="home",mode="list";
  if(h.startsWith("fruit-")&&FRUITS.some(f=>f[0]===h.slice(6))){st.fruit=h.slice(6);mode="detail"}
- else if(["compare","data","about","admin","lock"].includes(h))v=h;
+ else if(["volume","compare","data","about","admin","lock"].includes(h))v=h;
  document.body.dataset.mode=mode;
- for(const id of ["home","compare","data","about","admin","lock"])$("v-"+id).hidden=id!==v;
- if(v==="home"){render();renderNews()}else if(v==="compare")renderCompare();else if(v==="data")renderData();else if(v==="admin")openAdmin();else if(v==="lock"){renderLock();loadWg()}else renderAbout();
+ for(const id of ["home","volume","compare","data","about","admin","lock"])$("v-"+id).hidden=id!==v;
+ if(v==="home"){render();renderNews()}else if(v==="volume")renderVolume();else if(v==="compare")renderCompare();else if(v==="data")renderData();else if(v==="admin")openAdmin();else if(v==="lock"){renderLock();loadWg()}else renderAbout();
  scrollTo(0,0);
  if(prevV!==null&&(prevV!==v||prevMode!==mode)){
   document.body.dataset.dir=v==="home"&&prevV==="home"?(mode==="detail"?"fwd":"back"):"";

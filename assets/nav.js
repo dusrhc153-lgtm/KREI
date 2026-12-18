@@ -3,6 +3,7 @@
 {
   const I = {
     home: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>',
+    volume: '<path d="M4 20h16M7 20v-6M12 20V8M17 20v-9"/><path d="M5 6l4 2 4-3 6 2"/>',
     compare: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
     data: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/>',
     about: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>',
@@ -11,6 +12,7 @@
   };
   const TABS = [
     { id: "home", href: "index.html#home", label: "시세" },
+    { id: "volume", href: "index.html#volume", label: "거래량" },
     { id: "compare", href: "index.html#compare", label: "비교" },
     { id: "data", href: "index.html#data", label: "자료" },
     { id: "about", href: "index.html#about", label: "정보" },
