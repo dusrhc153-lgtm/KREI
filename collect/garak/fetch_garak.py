@@ -192,18 +192,32 @@ def main():
             if probe.get("fields"):
                 break
 
-    # 2) 최근 며칠 받기
+    # 2) 최근 며칠 받기 (또는 GARAK_FROM~GARAK_TO 지난 자료 채우기, 이미 받은 날은 건너뜀)
     n, fails = 0, []
-    for back in range(days, -1, -1):
-        d = today - dt.timedelta(days=back)
-        for fid, names in FRUITS.items():
+    frm, to = os.environ.get("GARAK_FROM"), os.environ.get("GARAK_TO")
+    only = [x for x in (os.environ.get("GARAK_FRUITS") or "").split(",") if x]
+    fruits = {k: v for k, v in FRUITS.items() if not only or k in only}
+    backfill = bool(frm)
+    start = dt.date.fromisoformat(frm) if frm else today - dt.timedelta(days=days)
+    end = dt.date.fromisoformat(to) if to else today
+    t0, budget = time.monotonic(), float(os.environ.get("GARAK_MAX_MIN") or 330)
+    dates = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
+    if backfill:
+        dates.reverse()  # 최근 쪽부터 채움
+    for d in dates:
+        if (time.monotonic() - t0) / 60 > budget:
+            print(f"시간 한도로 멈춤. 다음 실행 때 이어서 받습니다. (호출 {calls}회)")
+            break
+        for fid, names in fruits.items():
+            mp = OUT / fid / f"{d:%Y-%m}.json"
+            if backfill and mp.exists() and d.isoformat() in json.loads(mp.read_text("utf-8")):
+                continue
             try:
                 rows = [r for nm in names for r in day_fetch(gid, gpw, d, nm)]
             except RuntimeError as e:
                 fails.append(f"{d} {fid}: {e}")
                 print(fails[-1])
                 continue
-            mp = OUT / fid / f"{d:%Y-%m}.json"
             mp.parent.mkdir(parents=True, exist_ok=True)
             month = json.loads(mp.read_text("utf-8")) if mp.exists() else {}
             if rows:

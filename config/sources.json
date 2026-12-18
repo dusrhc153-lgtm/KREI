@@ -1,9 +1,10 @@
 {
  "_설명": "관리자 화면에서 바꾸는 수집 설정입니다. 인증키는 여기에 넣지 않습니다(GitHub Secrets에만).",
  "price": {
-  "enabled": true,
+  "enabled": false,
   "backfill_from": "2020-01-01",
-  "recent_days": 14
+  "recent_days": 14,
+  "_메모": "aT 전국 정산정보는 쓰지 않음. 가격은 서울 가락시장 공사 자료(garak_official)로만 만듭니다."
  },
  "garak_official": {
   "enabled": true,

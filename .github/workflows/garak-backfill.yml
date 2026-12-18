@@ -1,0 +1,76 @@
+name: 가락시장 공사 자료 지난 기간 채우기
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "시작일 (예: 2025-12-01)"
+        required: true
+        default: "2025-12-01"
+      to:
+        description: "끝일 (비우면 오늘)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        fruit: [apple, pear, grape, peach, mandarin, sweetpers]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ${{ matrix.fruit }} 받기
+        env:
+          GARAK_ID: ${{ secrets.GARAK_ID }}
+          GARAK_PW: ${{ secrets.GARAK_PW }}
+          GARAK_FROM: ${{ github.event.inputs.from }}
+          GARAK_TO: ${{ github.event.inputs.to }}
+          GARAK_FRUITS: ${{ matrix.fruit }}
+          GARAK_MAX_MIN: "320"
+        run: python collect/garak/fetch_garak.py
+      - name: 저장
+        if: always()
+        run: |
+          git config user.name "fruit-dashboard-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -d data/garak/${{ matrix.fruit }} ] && git add data/garak/${{ matrix.fruit }}
+          git diff --cached --quiet && exit 0
+          git commit -m "공사 자료 채우기: ${{ matrix.fruit }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -X theirs && git push && exit 0; sleep $((RANDOM % 20 + 5)); done
+          exit 1
+
+  build:
+    needs: fetch
+    if: always()
+    runs-on: ubuntu-latest
+    concurrency:
+      group: data-commit
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 앱 가격 파일 만들기
+        run: |
+          python collect/garak/to_price.py
+          python collect/widget/summary.py || true
+      - name: 저장
+        run: |
+          git config user.name "fruit-dashboard-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/price data/widget.json; do [ -e "$f" ] && git add "$f"; done
+          git diff --cached --quiet && exit 0
+          git commit -m "가격 파일 다시 만들기 (공사 자료)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done

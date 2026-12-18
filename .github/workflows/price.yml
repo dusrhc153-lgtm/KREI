@@ -49,6 +49,9 @@ jobs:
           GARAK_ID: ${{ secrets.GARAK_ID }}
           GARAK_PW: ${{ secrets.GARAK_PW }}
         run: python collect/garak/fetch_garak.py
+      - name: 앱 가격 파일 만들기 (서울 가락시장 공사 자료)
+        if: ${{ !cancelled() && github.event.inputs.only != 'news' && github.event.inputs.only != 'push' }}
+        run: python collect/garak/to_price.py
       - name: 위젯 요약 만들기
         if: ${{ !cancelled() }}
         continue-on-error: true

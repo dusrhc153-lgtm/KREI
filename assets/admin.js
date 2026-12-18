@@ -6,9 +6,9 @@
   const API = "https://api.github.com";
   const TK = "fd-admin-token", RP = "fd-admin-repo";
   const SOURCES = [
-    { id: "price", name: "가락시장 가격·거래량", sub: "aT 전국 공영도매시장 정산정보 (공공데이터포털)", secrets: ["DATA_GO_KR_KEY"] },
+    { id: "price", name: "aT 정산정보 (사용 안 함)", sub: "가격은 아래 공사 자료(서울 가락시장)로만 만듭니다", secrets: ["DATA_GO_KR_KEY"] },
     { id: "news", name: "과일 뉴스", sub: "구글 뉴스 RSS(키 없음) · 네이버 키는 선택", secrets: ["NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET"] },
-    { id: "garak_official", name: "공사 법인별 경락가", sub: "서울시농수산식품공사 오픈데이터 (6개 청과법인 · 등급·산지별)", secrets: ["GARAK_ID", "GARAK_PW"] },
+    { id: "garak_official", name: "서울 가락시장 가격·거래량 (공사)", sub: "서울시농수산식품공사 오픈데이터 (6개 청과법인 · 등급·산지별)", secrets: ["GARAK_ID", "GARAK_PW"] },
     { id: "weather", name: "기상청 관측자료", sub: "기상청 API허브 (준비 중)", secrets: ["KMA_API_KEY"], soon: true },
   ];
   const SECRETS = {
