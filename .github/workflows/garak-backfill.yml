@@ -1,12 +1,14 @@
 name: 가락시장 공사 자료 지난 기간 채우기
 
 on:
+  schedule:
+    - cron: "20 */6 * * *"   # 6시간마다 이어서 채움 (다 채우면 금방 끝남)
   workflow_dispatch:
     inputs:
       from:
         description: "시작일 (예: 2025-12-01)"
         required: true
-        default: "2025-12-01"
+        default: "2016-12-01"
       to:
         description: "끝일 (비우면 오늘)"
         required: false
@@ -14,6 +16,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: garak-backfill
+  cancel-in-progress: false
 
 jobs:
   fetch:
@@ -28,25 +34,39 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: ${{ matrix.fruit }} 받기
+      - name: ${{ matrix.fruit }} 1년씩 받고 1년마다 저장
         env:
           GARAK_ID: ${{ secrets.GARAK_ID }}
           GARAK_PW: ${{ secrets.GARAK_PW }}
-          GARAK_FROM: ${{ github.event.inputs.from }}
-          GARAK_TO: ${{ github.event.inputs.to }}
+          FROM: ${{ github.event.inputs.from || '2016-12-01' }}
+          TO: ${{ github.event.inputs.to }}
           GARAK_FRUITS: ${{ matrix.fruit }}
-          GARAK_MAX_MIN: "320"
-        run: python collect/garak/fetch_garak.py
-      - name: 저장
-        if: always()
+          FRUIT: ${{ matrix.fruit }}
         run: |
           git config user.name "fruit-dashboard-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          [ -d data/garak/${{ matrix.fruit }} ] && git add data/garak/${{ matrix.fruit }}
-          git diff --cached --quiet && exit 0
-          git commit -m "공사 자료 채우기: ${{ matrix.fruit }}"
-          for i in 1 2 3 4 5 6; do git pull --rebase -X theirs && git push && exit 0; sleep $((RANDOM % 20 + 5)); done
-          exit 1
+          save() {
+            [ -d "data/garak/$FRUIT" ] || return 0
+            git add "data/garak/$FRUIT"
+            python collect/garak/to_price.py >/dev/null 2>&1 && git add "data/price/$FRUIT.json" || true
+            git diff --cached --quiet && return 0
+            git commit -q -m "공사 자료 채우기: $FRUIT $1"
+            for i in 1 2 3 4 5 6; do git pull -q --rebase -X theirs && git push -q && return 0; sleep $((RANDOM % 20 + 5)); done
+            echo "저장 실패: $FRUIT $1"; return 1
+          }
+          START=$(date +%s)
+          END="${TO:-$(date +%F)}"
+          # 최근 1년부터 거꾸로: [END-1년+1일 ~ END], 그 다음 1년 ...
+          while [ "$END" \> "$FROM" ] || [ "$END" = "$FROM" ]; do
+            S=$(date -d "$END -1 year +1 day" +%F); [ "$S" \< "$FROM" ] && S="$FROM"
+            LEFT=$(( 320 - ($(date +%s) - START) / 60 ))
+            [ "$LEFT" -lt 10 ] && { echo "시간 한도. 다음 실행에서 이어서 받습니다."; break; }
+            echo "== $FRUIT $S ~ $END (남은 시간 ${LEFT}분)"
+            GARAK_FROM="$S" GARAK_TO="$END" GARAK_MAX_MIN="$LEFT" python collect/garak/fetch_garak.py || true
+            save "$S~$END" || true
+            END=$(date -d "$S -1 day" +%F)
+          done
+          save "마무리" || true
 
   build:
     needs: fetch

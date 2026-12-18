@@ -122,6 +122,11 @@ def unit_kg(uun):
     return v / 1000 if m.group(2).lower() == "g" else v
 
 
+def grade_ok(g):
+    G = config().get("garak_official", {}).get("grades") or ["상"]
+    return any(str(g or "").strip().startswith(x) for x in G)
+
+
 def compact(rows):
     """거래를 [품종, 등급, 법인, 산지, 인증구분, 단량, 수량합, 금액합, kg합] 묶음으로 줄입니다."""
     # kg당 값이 그날 가운데값의 6배를 넘거나 1/6 아래면 입력 오류로 보고 뺍니다
@@ -137,6 +142,8 @@ def compact(rows):
     med = per[len(per) // 2] if per else None
     g = {}
     for r in rows:
+        if not grade_ok(r.get("DDD")):
+            continue  # 게시하는 등급(기본 상)만 저장
         try:
             qty, price = float(r.get("QTY") or 0), float(str(r.get("PPRICE") or 0).replace(",", ""))
         except ValueError:
@@ -204,13 +211,35 @@ def main():
     dates = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
     if backfill:
         dates.reverse()  # 최근 쪽부터 채움
+        # 예전 실행으로 받은 날(달 파일에 있는 날)은 받은 것으로 치고, 달 파일은 게시 등급만 남깁니다
+        cut = (today - dt.timedelta(days=3)).isoformat()
+        for fid in fruits:
+            if not (OUT / fid).is_dir():
+                continue
+            dp = OUT / fid / "_done.json"
+            seen = set(json.loads(dp.read_text("utf-8"))) if dp.exists() else set()
+            first = not dp.exists()
+            for mp in sorted((OUT / fid).glob("20*.json")):
+                raw = json.loads(mp.read_text("utf-8"))
+                if first:
+                    seen |= {k for k in raw if k < cut}
+                m = {k: [r for r in v if grade_ok(r[1])] for k, v in raw.items()}
+                m = {k: v for k, v in m.items() if v}
+                if m:
+                    mp.write_text(json.dumps(dict(sorted(m.items())), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                else:
+                    mp.unlink()
+            if seen:
+                dp.write_text(json.dumps(sorted(seen)), encoding="utf-8")
     for d in dates:
         if (time.monotonic() - t0) / 60 > budget:
             print(f"시간 한도로 멈춤. 다음 실행 때 이어서 받습니다. (호출 {calls}회)")
             break
         for fid, names in fruits.items():
             mp = OUT / fid / f"{d:%Y-%m}.json"
-            if backfill and mp.exists() and d.isoformat() in json.loads(mp.read_text("utf-8")):
+            dp = OUT / fid / "_done.json"
+            done = set(json.loads(dp.read_text("utf-8"))) if dp.exists() else set()
+            if backfill and d.isoformat() in done:
                 continue
             try:
                 rows = [r for nm in names for r in day_fetch(gid, gpw, d, nm)]
@@ -220,11 +249,19 @@ def main():
                 continue
             mp.parent.mkdir(parents=True, exist_ok=True)
             month = json.loads(mp.read_text("utf-8")) if mp.exists() else {}
+            month = {k: [r for r in v if grade_ok(r[1])] for k, v in month.items()}
+            month = {k: v for k, v in month.items() if v}
             if rows:
                 month[d.isoformat()] = compact(rows)
             else:
                 month.pop(d.isoformat(), None)
-            mp.write_text(json.dumps(dict(sorted(month.items())), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            if month:
+                mp.write_text(json.dumps(dict(sorted(month.items())), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            elif mp.exists():
+                mp.unlink()
+            if d < today - dt.timedelta(days=3):  # 지난 날은 다시 받을 필요 없음(정산이 끝남)
+                done.add(d.isoformat())
+                dp.write_text(json.dumps(sorted(done)), encoding="utf-8")
             n += len(rows)
             print(f"{d} {fid}: {len(rows)}건")
     record("garak_official", not fails or n > 0, f"거래 {n}건, 호출 {calls}회" + (f", 실패 {len(fails)}: {fails[-1]}" if fails else ""),

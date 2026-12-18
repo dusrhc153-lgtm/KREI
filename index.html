@@ -126,8 +126,18 @@ body[data-mode=list] #v-home .main{display:none!important}body[data-mode=detail]
 .state i{width:8px;height:8px;border-radius:50%;background:var(--s2)}
 .state.ok i{background:#16a34a}
 .pick{display:grid;gap:8px;margin:-4px 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.chiprow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px}
-.chiprow::-webkit-scrollbar{display:none}
+.chiprow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#cfd5dc transparent;margin:0 -4px;padding:2px 4px 6px;scroll-behavior:smooth;overscroll-behavior-x:contain}
+.chiprow::-webkit-scrollbar{height:6px}
+.chiprow::-webkit-scrollbar-thumb{background:#cfd5dc;border-radius:3px}
+.chiprow::-webkit-scrollbar-track{background:transparent}
+.hs{position:relative;min-width:0}
+.hs.r>.chiprow{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.hs.l>.chiprow{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
+.hs.l.r>.chiprow{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+.hsb{all:unset;position:absolute;top:2px;z-index:2;width:32px;height:40px;display:none;align-items:center;justify-content:center;border-radius:999px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer;font-size:18px;line-height:1;color:var(--ink)}
+.hsb.l{left:-2px}.hsb.r{right:-2px}
+.hs.l>.hsb.l,.hs.r>.hsb.r{display:flex}
+.hsb:focus-visible{outline:2px solid var(--accent)}
 .chiprow button{all:unset;flex:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--soft);font-weight:600;font-size:14px;color:var(--ink2)}
 .chiprow button img{width:26px;height:26px;margin-left:-6px}
 .chiprow button[aria-pressed=true]{background:var(--ink);color:var(--card)}
@@ -945,6 +955,24 @@ function route(){
  prevV=v;prevMode=mode;
 }
 addEventListener("hashchange",route);
+
+// 옆으로 넘기는 줄(품목·품종 등): 화살표 버튼 + 보이는 스크롤 바 + 마우스 휠로 옆으로
+function hsWrap(el){
+ if(!el||el.parentElement.classList.contains("hs"))return;
+ const w=document.createElement("div");w.className="hs";el.before(w);
+ const mk=(c,t,lab)=>{const b=document.createElement("button");b.type="button";b.className="hsb "+c;b.textContent=t;b.setAttribute("aria-label",lab);return b};
+ const L=mk("l","‹","왼쪽으로 넘기기"),R=mk("r","›","오른쪽으로 넘기기");
+ w.append(L,el,R);
+ const up=()=>{const m=el.scrollWidth-el.clientWidth;w.classList.toggle("l",m>2&&el.scrollLeft>2);w.classList.toggle("r",m>2&&el.scrollLeft<m-2)};
+ const go=d=>el.scrollBy({left:d*Math.max(120,el.clientWidth*.7),behavior:"smooth"});
+ L.onclick=()=>go(-1);R.onclick=()=>go(1);
+ el.addEventListener("scroll",up,{passive:true});
+ el.addEventListener("wheel",e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&el.scrollWidth>el.clientWidth+2){const m=el.scrollWidth-el.clientWidth;if((e.deltaY<0&&el.scrollLeft>0)||(e.deltaY>0&&el.scrollLeft<m)){el.scrollLeft+=e.deltaY;e.preventDefault()}}},{passive:false});
+ if(window.ResizeObserver)new ResizeObserver(up).observe(el);
+ new MutationObserver(()=>{up();const on=el.querySelector('[aria-pressed="true"]');if(on&&on!==el.firstElementChild){const x=on.offsetLeft-el.offsetLeft,vw=el.clientWidth;if(x<el.scrollLeft||x+on.offsetWidth>el.scrollLeft+vw)el.scrollLeft=Math.max(0,x-vw/3)}}).observe(el,{childList:true});
+ up();
+}
+["fruitBar","varBar","grpBar","gkDays","lkFill","dGrp"].forEach(i=>hsWrap($(i)));
 
 
 load();
