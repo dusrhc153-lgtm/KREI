@@ -105,6 +105,8 @@ def day_fetch(gid, gpw, date, pummok):
             seen.add(key)
             for r in rows:
                 r = {k.upper(): v for k, v in r.items()}
+                if str(r.get("PUMMOK") or "").strip() != pummok:
+                    continue  # '배'로 찾으면 '배추'도 섞여 나오므로 품목명이 정확히 같은 것만
                 r.setdefault("CORP_NM", name)
                 out.append(r)
             if len(rows) < PAGE:
