@@ -175,7 +175,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 <header class="appbar"><div class="in"><a class="brand" href="index.html"><i></i>과수 관측</a><nav id="tabs"></nav><span class="upd" id="upd"></span></div></header>
 <main class="page layout view" id="v-home">
  <div class="side">
-  <div class="dhead"><span><span class="eyebrow" id="listDate">가락시장 · 원/kg</span><h2>대시보드</h2></span><button class="btn" id="grpEdit" type="button">그룹 편집</button></div>
+  <div class="dhead"><span><span class="eyebrow" id="listDate">가락시장 · 원/kg</span><h2>대시보드</h2></span><span style="display:flex;gap:6px"><button class="btn" id="lockGo" type="button">잠금화면</button><button class="btn" id="grpEdit" type="button">그룹 편집</button></span></div>
   <div class="chiprow" id="grpBar" role="group" aria-label="그룹"></div>
   <div class="tiles" id="cards"></div>
   <div class="card"><div class="eyebrow">이번 주 한 줄</div><div class="line1" id="oneLine"></div><div class="news" id="newsHome"></div></div>
@@ -492,6 +492,7 @@ function renderList(){
   const j=a=>a.map(x=>x[0]).join("·"),eun=a=>{const c=a.at(-1)[0].at(-1).charCodeAt(0)-44032;return c>=0&&c%28?"은":"는"};
   $("oneLine").textContent=(hi.length?`${j(hi)}${eun(hi)} 평년보다 크게 비싸고`:"대부분 평년과 비슷하고")+(lo.length?`, ${j(lo)}${eun(lo)} 평년보다 쌉니다.`:", 평년보다 크게 싼 품목은 없습니다.")}
 }
+$("lockGo").onclick=()=>{location.hash="about";setTimeout(()=>$("widgetCard").scrollIntoView({behavior:"smooth"}),150)};
 $("grpBar").onclick=e=>{const b=e.target.closest("button");if(b){st.grp=b.dataset.g;save();renderList()}};
 $("cards").onclick=e=>{const t=e.target.closest(".tile[data-k]");if(!t)return;const [id,v]=parseKey(t.dataset.k);st.vsel??={};st.vsel[id]=v;if(location.hash==="#fruit-"+id)route();else location.hash="fruit-"+id};
 $("favBtn").onclick=()=>{const k=keyOf(st.fruit,st.variety),i=st.fav.indexOf(k);if(i>=0)st.fav.splice(i,1);else st.fav.push(k);save();syncFav();toast(i>=0?"즐겨찾기에서 뺐습니다":"즐겨찾기에 넣었습니다")};
