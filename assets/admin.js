@@ -145,6 +145,35 @@
         : '<p class="eyebrow">알림 받는 휴대폰이 아직 없습니다</p>');
     $("adPushReady").disabled = !on || ready; $("adPushAdd").disabled = !on || !ready; $("adPushTest").disabled = !on || !ready || !devs.length;
   }
+  /* 앱 배포 (GitHub Releases) */
+  let APPS = null;
+  async function loadApps() {
+    if (!APPS) { try { APPS = (await (await fetch("config/apps.json", { cache: "no-cache" })).json()).apps; } catch (e) { APPS = []; } }
+    $("arApp").innerHTML = APPS.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.platform)})</option>`).join("");
+    if (!connected()) { $("arList").innerHTML = ""; return; }
+    try {
+      const rel = await gh(`/repos/${repo}/releases?per_page=20`);
+      $("arList").innerHTML = rel.length ? rel.map(r => `<div class="sec"><div class="h"><span><b>${esc(r.name || r.tag_name)}</b>${r.prerelease ? " <span class=\"eyebrow\">시험판</span>" : ""}</span><span class="eyebrow">${esc((r.published_at || "").slice(0, 10))} · 파일 ${r.assets.length}개 · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">GitHub에서 보기</a></span></div></div>`).join("") : '<p class="eyebrow">아직 올린 버전이 없습니다</p>';
+    } catch (e) { $("arList").innerHTML = `<p class="eyebrow">버전 목록을 못 읽었습니다: ${esc(e.message)}</p>`; }
+  }
+  async function release() {
+    const a = APPS.find(x => x.id === $("arApp").value), ver = $("arVer").value.trim().replace(/^v/i, ""), file = $("arFile").files[0];
+    if (!a || !/^[\w.-]+$/.test(ver)) return toast("버전을 1.0.0 처럼 넣어 주세요");
+    if (!file) return toast("올릴 파일을 골라 주세요");
+    const tag = a.tag_prefix + ver, msg = t => $("arMsg").textContent = t;
+    msg("버전 만드는 중…");
+    const r = await gh(`/repos/${repo}/releases`, { method: "POST", body: JSON.stringify({ tag_name: tag, target_commitish: info.default_branch, name: `${a.name} ${ver}`, body: $("arNotes").value.trim(), prerelease: $("arPre").checked }) });
+    msg(`파일 올리는 중… (${(file.size / 1e6).toFixed(1)}MB)`);
+    const safe = `${a.id}-${ver}${(file.name.match(/\.[a-z0-9]+$/i) || [".apk"])[0]}`;
+    try {
+      const u = await fetch(`https://uploads.github.com/repos/${repo}/releases/${r.id}/assets?name=${encodeURIComponent(safe)}`, { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": file.type || "application/octet-stream" }, body: file });
+      if (!u.ok) throw new Error(u.status + " " + ((await u.json().catch(() => ({}))).message || ""));
+      msg(""); toast(`${a.name} ${ver} 올렸습니다`); $("arVer").value = ""; $("arNotes").value = ""; $("arFile").value = "";
+    } catch (e) {
+      msg(""); $("arMsg").innerHTML = `버전은 만들었지만 파일 올리기가 막혔습니다(${esc(e.message)}). <a href="${esc(r.html_url.replace("/tag/", "/edit/"))}" target="_blank" rel="noopener">GitHub 편집 화면</a>에서 파일을 끌어다 놓고 Update를 눌러 주세요.`;
+    }
+    loadApps();
+  }
   function readForm() {
     if (!cfg) return;
     document.querySelectorAll("#adSources input[data-src]").forEach(i => { (cfg[i.dataset.src] ??= {}).enabled = i.checked; });
@@ -182,6 +211,7 @@
     $("adKeep").value = cfg?.news?.keep_days || 30; $("adRecent").value = cfg?.price?.recent_days || 14;
     $("adKeep").disabled = $("adRecent").disabled = ro;
     renderPush();
+    $("arGo").disabled = ro; loadApps();
   }
 
   /* 이벤트 */
@@ -217,6 +247,7 @@
       cfg.push.devices = (cfg.push.devices || []).filter(x => x.slot !== slot); await saveConfig(); await loadSecrets(); render(); toast("삭제했습니다");
     } catch (err) { toast("삭제 실패: " + err.message); }
   };
+  $("arGo").onclick = async e => { e.target.disabled = true; try { await release(); } catch (err) { $("arMsg").textContent = ""; toast("올리기 실패: " + err.message); } e.target.disabled = false; };
   addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); } });
 
   window.FDAdmin = {

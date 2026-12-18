@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>가락시장 과일 시세</title>
+<title>KREI FAIOS · 과일 시세</title>
 <meta name="claude:search" content="가락시장 과일 시세 대시보드. 사과·배·포도·복숭아·감귤·단감의 일별·주별·월별 경락가격과 거래량을 전년·평년과 비교합니다. 과일 사진이 있는 시세 목록, 가격 그래프와 거래량 막대그래프, 품종별 막대, CSV 내려받기가 있는 흰 카드형 휴대폰 웹앱입니다.">
 <meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
@@ -209,7 +209,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 </style>
 </head>
 <body>
-<header class="appbar"><div class="in"><a class="brand" href="index.html"><i></i>과수 관측</a><nav id="tabs"></nav><span class="upd" id="upd"></span></div></header>
+<header class="appbar"><div class="in"><a class="brand" href="index.html"><i></i>KREI FAIOS</a><nav id="tabs"></nav><span class="upd" id="upd"></span></div></header>
 <main class="page layout view" id="v-home">
  <div class="side">
   <div class="dhead"><span><span class="eyebrow" id="listDate">가락시장 · 원/kg</span><h2>대시보드</h2></span><span style="display:flex;gap:6px;flex:none;white-space:nowrap"><button class="btn" id="lockGo" type="button">잠금화면</button><button class="btn" id="grpEdit" type="button">그룹 편집</button></span></div>
@@ -285,7 +285,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
  <div class="card"><h3 class="h3">미리보기</h3><p class="eyebrow" style="margin:0 0 8px">앞 20줄</p><div class="scroll"><table id="dPrev"></table></div></div>
 </main>
 <main class="page view stackv" id="v-about" hidden>
- <div class="card"><div class="eyebrow">자료 상태</div><h2 id="abState">불러오는 중…</h2><div id="abFruits"></div></div>
+ <div class="card"><div class="eyebrow">KREI FAIOS · Fruit AI Integrated Observation System</div><p style="margin:2px 0 14px;color:var(--mute);font-size:14px">한국농촌경제연구원 과일 AI 통합 관측 시스템</p><div class="eyebrow">자료 상태</div><h2 id="abState">불러오는 중…</h2><div id="abFruits"></div></div>
  <div class="card"><h3 class="h3">휴대폰에 앱으로 설치</h3>
   <ol class="steps"><li><b>iPhone</b> 사파리로 이 주소를 열고 아래 공유 버튼 → <b>홈 화면에 추가</b></li><li><b>Android</b> 크롬으로 열고 오른쪽 위 ⋮ → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b></li><li>홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열리고, 인터넷이 끊겨도 마지막 자료가 보입니다.</li></ol></div>
  <a class="card adminlink" href="#lock"><span><b>잠금화면 설정</b><span class="eyebrow">갤럭시 알림, 아이폰 위젯 · 품목과 내용 켜기·끄기</span></span><span aria-hidden="true">›</span></a>
@@ -298,7 +298,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 <main class="page view stackv" id="v-lock" hidden>
  <div class="card"><div class="eyebrow">갤럭시 · 아이폰</div><h2>잠금화면</h2>
   <p class="eyebrow" style="margin:4px 0 12px">여기서 켜고 끈 품목과 내용이 그대로 잠금화면 알림(갤럭시)과 위젯(아이폰)에 나옵니다.</p>
-  <div class="lockprev" aria-label="잠금화면 미리보기"><div class="lpclock" id="lpClock">7:00</div><div class="lpnote"><div class="lph"><img src="assets/icon-192.png" alt=""><b>과수 시세</b><span>지금</span></div><b id="lpTitle"></b><div id="lpBody"></div></div></div>
+  <div class="lockprev" aria-label="잠금화면 미리보기"><div class="lpclock" id="lpClock">7:00</div><div class="lpnote"><div class="lph"><img src="assets/icon-192.png" alt=""><b>KREI FAIOS</b><span>지금</span></div><b id="lpTitle"></b><div id="lpBody"></div></div></div>
  </div>
  <div class="card"><h3 class="h3">알림 (이 휴대폰)</h3>
   <div class="lkrow"><span><b>매일 시세 알림</b><span class="eyebrow" id="lkOnSub">꺼져 있음</span></span><label class="sw"><input type="checkbox" id="lkOn" aria-label="매일 시세 알림"><span></span></label></div>
@@ -351,6 +351,14 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   <div id="adPush"><p class="eyebrow">연결하면 보입니다</p></div>
   <label class="inp" style="margin-top:8px"><span>다른 휴대폰의 알림 코드 붙여넣기</span><textarea id="adPushCode" rows="2" placeholder="KREIPUSH1.…" style="font:inherit;border:1px solid #e5e8eb;border-radius:12px;padding:10px"></textarea></label>
   <div class="btns"><button class="btn primary" id="adPushReady" type="button" disabled>알림 준비</button><button class="btn" id="adPushAdd" type="button" disabled>코드로 기기 추가</button><button class="btn" id="adPushTest" type="button" disabled>지금 알림 보내기</button></div></div>
+ <div class="card"><div class="eyebrow">앱 배포</div><h3 class="h3">새 버전 올리기</h3>
+  <p class="eyebrow" style="margin:0 0 8px">올리면 <a href="apps.html">앱 내려받기</a> 페이지에 바로 최신판으로 나옵니다. 앱 목록은 config/apps.json에 있습니다.</p>
+  <div class="two"><label class="inp"><span>앱</span><select class="sel" id="arApp"></select></label><label class="inp"><span>버전</span><input id="arVer" placeholder="예: 1.0.0" autocomplete="off"></label></div>
+  <label class="inp"><span>바뀐 점 (내려받기 페이지에 그대로 나옵니다)</span><textarea id="arNotes" rows="3" style="font:inherit;border:1px solid #e5e8eb;border-radius:12px;padding:10px"></textarea></label>
+  <label class="inp"><span>파일 (zip, apk 등)</span><input type="file" id="arFile"></label>
+  <label class="chk"><input type="checkbox" id="arPre"> 시험판으로 올리기 (최신판 버튼은 정식판 우선)</label>
+  <div class="btns"><button class="btn primary" id="arGo" type="button" disabled>올리기</button><span class="eyebrow" id="arMsg"></span></div>
+  <div id="arList" style="margin-top:10px"></div></div>
  <div class="card"><div class="eyebrow">수집 실행</div><h3 class="h3">지금 받기</h3>
   <div class="btns"><button class="btn primary" data-run="all" type="button">가격+뉴스 지금 받기</button><button class="btn" data-run="price" type="button">가격만</button><button class="btn" data-run="news" type="button">뉴스만</button></div>
   <div class="two" style="align-items:end"><label class="inp"><span>지난 가격 자료 채우기 시작일</span><input type="date" id="adBackfill"></label><button class="btn" id="adBackfillGo" type="button">지난 자료 채우기</button></div>

@@ -1,7 +1,7 @@
 {
-  "name": "과수 시세·기상",
-  "short_name": "과수 관측",
-  "description": "가락시장 과일 시세와 기상청 관측자료",
+  "name": "KREI FAIOS — Fruit AI Integrated Observation System",
+  "short_name": "KREI FAIOS",
+  "description": "한국농촌경제연구원 과일 AI 통합 관측 시스템: 가락시장 과일 시세, 잠금화면 알림, 사과 착색률 앱",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,16 @@
   "theme_color": "#7d1424",
   "lang": "ko",
   "icons": [
-    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

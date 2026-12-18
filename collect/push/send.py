@@ -15,7 +15,7 @@ from status import record  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 WIDGET = ROOT / "data" / "widget.json"
-REPO = os.environ.get("GITHUB_REPOSITORY", "dusrhc153-lgtm/KREI")
+REPO = os.environ.get("GITHUB_REPOSITORY", "dusrhc153-lgtm/KREI-FAIOS")
 SLOTS = 8  # 휴대폰 최대 8대 (관리자 메뉴가 PUSH_SUB_1~8 칸을 채움)
 SITE = f"https://{REPO.split('/')[0].lower()}.github.io/{REPO.split('/')[1]}/"
 
@@ -46,7 +46,7 @@ def arrow(v):
 def message(data, wanted, fields=None):
     fields = {"py": True, "pn": True, "vol": False, **(fields or {})}
     if not data:
-        return {"title": "과수 시세 (테스트)", "body": "알림이 잘 연결됐습니다. 가격 인증키를 넣으면 매일 아침 이 자리에 시세가 옵니다.", "url": SITE}
+        return {"title": "KREI FAIOS (테스트)", "body": "알림이 잘 연결됐습니다. 가격 인증키를 넣으면 매일 아침 이 자리에 시세가 옵니다.", "url": SITE}
     rows = pick(data["items"], wanted)[:6]
     d = data["updated"]
     def line(x):

@@ -1,8 +1,8 @@
-// 과수 시세 위젯 (Scriptable용) — 가락시장 이번 주 과일 가격과 전년·평년 비교
+// KREI FAIOS 시세 위젯 (Scriptable용) — 가락시장 이번 주 과일 가격과 전년·평년 비교
 // 설치: 아이폰에 Scriptable 앱 → + → 이 내용 전체 붙여 넣기 → 이름 "과수 시세"
 // 위젯의 Parameter 칸에 보고 싶은 품목을 쉼표로 적습니다. 예) 사과, 배 신고, 홍로, 샤인머스캣
 // 비워 두면 6개 품목 전체를 보여 줍니다.
-const SITE = "https://dusrhc153-lgtm.github.io/KREI/";
+const SITE = "https://dusrhc153-lgtm.github.io/KREI-FAIOS/";
 const URL = SITE + "data/widget.json";
 const UP = new Color("#f04452"), DOWN = new Color("#3182f6"), SUB = Color.dynamic(new Color("#6b7684"), new Color("#9aa4b2"));
 const TEXT = Color.dynamic(new Color("#191f28"), new Color("#f2f4f6")), BG = Color.dynamic(Color.white(), new Color("#17171c"));
@@ -76,7 +76,7 @@ function homeWidget(fam, items, data) {
   const w = new ListWidget(); w.backgroundColor = BG; w.setPadding(12, 14, 12, 14);
   const max = fam === "small" ? 3 : fam === "medium" ? 6 : 12;
   const h = w.addStack(); h.centerAlignContent();
-  const t = h.addText("과수 시세"); t.font = Font.boldSystemFont(13); t.textColor = TEXT;
+  const t = h.addText("KREI FAIOS"); t.font = Font.boldSystemFont(13); t.textColor = TEXT;
   h.addSpacer();
   const d = h.addText(`${day(data.updated)}까지${data.sample ? " · 예시" : data.stale ? " · 저장본" : ""}`); d.font = Font.systemFont(10); d.textColor = SUB;
   w.addSpacer(6);
