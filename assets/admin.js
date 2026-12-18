@@ -29,7 +29,8 @@
   async function gh(path, opt = {}) {
     const r = await fetch(API + path, { ...opt, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
     if (!r.ok) { let m = ""; try { m = (await r.json()).message; } catch (e) {} throw new Error(`${r.status} ${m || r.statusText}`); }
-    return r.status === 204 ? null : r.json();
+    const t = r.status === 204 ? "" : await r.text();
+    return t ? JSON.parse(t) : null;
   }
   const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
   const u64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, "")), c => c.charCodeAt(0)));
@@ -85,6 +86,44 @@
     await gh(`/repos/${repo}/actions/workflows/price.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: info.default_branch, inputs }) });
     toast("수집을 시작했습니다. 몇 분 뒤 기록에 보입니다"); setTimeout(loadRuns, 4000);
   }
+  const b64url = u => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  function parsePush(code) {
+    const m = /^KREIPUSH1\.([\w-]+)$/.exec((code || "").replace(/\s+/g, ""));
+    if (!m) throw new Error("알림 코드 모양이 아닙니다");
+    const t = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t + "===".slice((t.length + 3) % 4)), c => c.charCodeAt(0))));
+    if (!/^https:\/\//.test(j?.s?.endpoint || "") || !j.s.keys?.p256dh || !j.s.keys?.auth) throw new Error("알림 코드가 깨졌습니다");
+    return { s: j.s, items: Array.isArray(j.items) ? j.items.map(String).slice(0, 12) : [], name: String(j.name || "휴대폰").slice(0, 20) };
+  }
+  async function addPush(code) {
+    const p = parsePush(code);
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p.s.endpoint)));
+    const name = "PUSH_SUB_" + [...h.slice(0, 5)].map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+    await saveSecret(name, JSON.stringify(p));
+    await loadSecrets(); render();
+    return name;
+  }
+  async function pushReady() {
+    if (cfg?.push?.vapid_public && secretsSet?.VAPID_PRIVATE_KEY) return toast("이미 준비돼 있습니다");
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+    const der = new Uint8Array(await crypto.subtle.exportKey("pkcs8", kp.privateKey));
+    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
+    await saveSecret("VAPID_PRIVATE_KEY", b64url(der));
+    cfg ??= {}; (cfg.push ??= {}).vapid_public = b64url(raw);
+    await saveConfig(); await loadSecrets(); render();
+    toast("알림 준비가 끝났습니다. 이제 휴대폰에서 '알림 받기'를 누르세요");
+  }
+  function renderPush() {
+    const on = connected();
+    const subs = Object.entries(secretsSet || {}).filter(([k]) => k.startsWith("PUSH_SUB_"));
+    const ready = !!(cfg?.push?.vapid_public && secretsSet?.VAPID_PRIVATE_KEY);
+    const st = status.push || {};
+    $("adPush").innerHTML = !on ? '<p class="eyebrow">연결하면 보입니다</p>' :
+      `<p class="eyebrow" style="margin:0 0 6px"><i class="dot ${ready ? "ok" : ""}"></i>${ready ? "알림 준비됨" : "알림 준비 전"}${st.last_run ? ` · 마지막 발송 ${esc(when(st.last_run))} · ${esc(st.message || "")}` : ""}</p>` +
+      (subs.length ? subs.map(([k, t]) => `<div class="sec"><div class="h"><span><b>휴대폰</b> <code>${k}</code></span><span class="eyebrow">등록 ${esc(when(t))} <button class="btn" type="button" data-pdel="${k}">삭제</button></span></div></div>`).join("")
+        : '<p class="eyebrow">알림 받는 휴대폰이 아직 없습니다</p>');
+    $("adPushReady").disabled = !on || ready; $("adPushAdd").disabled = !on; $("adPushTest").disabled = !on || !ready || !subs.length;
+  }
   function readForm() {
     if (!cfg) return;
     document.querySelectorAll("#adSources input[data-src]").forEach(i => { (cfg[i.dataset.src] ??= {}).enabled = i.checked; });
@@ -121,6 +160,7 @@
     $("adKw").innerHTML = FRUITS.map(([id, name]) => `<label class="kw"><span><img src="${IMG(id)}" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:4px">${name}</span><input data-f="${id}" value="${esc((kw[id] || []).join(", "))}"${ro ? " disabled" : ""} aria-label="${name} 뉴스 검색어"></label>`).join("");
     $("adKeep").value = cfg?.news?.keep_days || 30; $("adRecent").value = cfg?.price?.recent_days || 14;
     $("adKeep").disabled = $("adRecent").disabled = ro;
+    renderPush();
   }
 
   /* 이벤트 */
@@ -144,9 +184,27 @@
   };
   document.querySelectorAll("[data-run]").forEach(b => b.onclick = async () => { try { await dispatch({ only: b.dataset.run, backfill: "" }); } catch (e) { toast("실행 실패: " + e.message); } });
   $("adBackfillGo").onclick = async () => { const d = $("adBackfill").value; if (!d) return toast("시작일을 골라 주세요"); try { await dispatch({ only: "price", backfill: d }); } catch (e) { toast("실행 실패: " + e.message); } };
+  $("adPushReady").onclick = async e => { e.target.disabled = true; try { await pushReady(); } catch (err) { toast("준비 실패: " + err.message); e.target.disabled = false; } };
+  $("adPushAdd").onclick = async () => { try { const n = await addPush($("adPushCode").value); $("adPushCode").value = ""; toast(`휴대폰을 등록했습니다 (${n})`); } catch (err) { toast("등록 실패: " + err.message); } };
+  $("adPushTest").onclick = async () => { try { await dispatch({ only: "push", backfill: "" }); toast("알림을 보내는 중입니다. 1~2분 뒤 휴대폰을 보세요"); } catch (err) { toast("실패: " + err.message); } };
+  $("adPush").onclick = async e => {
+    const d = e.target.closest("[data-pdel]"); if (!d) return;
+    if (d.dataset.confirm !== "1") { d.dataset.confirm = "1"; d.textContent = "정말 삭제"; setTimeout(() => { d.dataset.confirm = ""; d.textContent = "삭제"; }, 4000); return; }
+    try { await gh(`/repos/${repo}/actions/secrets/${d.dataset.pdel}`, { method: "DELETE" }); await loadSecrets(); render(); toast("삭제했습니다"); } catch (err) { toast("삭제 실패: " + err.message); }
+  };
   addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); } });
 
   window.FDAdmin = {
+    // 정보 화면의 '알림 받기'에서 부릅니다. 이 기기에 관리자 토큰이 있으면 바로 등록하고 true.
+    async addPush(code) {
+      if (!connected()) {
+        const t = store.get(TK), r = store.get(RP) || guessRepo();
+        if (!t || !r) return false;
+        token = t; repo = r;
+        try { info = await gh(`/repos/${repo}`); const f = await gh(`/repos/${repo}/contents/config/sources.json`); cfg = JSON.parse(u64(f.content)); cfgSha = f.sha; await loadSecrets(); } catch (e) { info = null; return false; }
+      }
+      await addPush(code); return true;
+    },
     async show() {
       if (!$("adRepo").value) $("adRepo").value = store.get(RP) || guessRepo();
       const t = store.get(TK); if (t && !$("adToken").value) { $("adToken").value = t; $("adRemember").checked = (() => { try { return !!localStorage.getItem(TK); } catch (e) { return false; } })(); }

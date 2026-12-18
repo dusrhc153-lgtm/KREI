@@ -251,16 +251,27 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
  <div class="card"><div class="eyebrow">자료 상태</div><h2 id="abState">불러오는 중…</h2><div id="abFruits"></div></div>
  <div class="card"><h3 class="h3">휴대폰에 앱으로 설치</h3>
   <ol class="steps"><li><b>iPhone</b> 사파리로 이 주소를 열고 아래 공유 버튼 → <b>홈 화면에 추가</b></li><li><b>Android</b> 크롬으로 열고 오른쪽 위 ⋮ → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b></li><li>홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열리고, 인터넷이 끊겨도 마지막 자료가 보입니다.</li></ol></div>
- <div class="card" id="widgetCard"><div class="eyebrow">iPhone 잠금화면·홈 화면</div><h3 class="h3">시세 위젯 달기</h3>
+ <div class="card" id="widgetCard"><div class="eyebrow">갤럭시·아이폰 잠금화면</div><h3 class="h3">잠금화면에 시세 띄우기</h3>
+  <label class="eyebrow" for="wgGrp">띄울 품목 묶음 (알림과 위젯이 같이 씁니다)</label>
+  <div style="display:flex;gap:8px;margin:6px 0 4px"><select class="sel" id="wgGrp" style="flex:1"></select></div>
+  <p class="eyebrow" id="wgList" style="margin:0 0 12px"></p>
+  <h3 class="h3" style="margin-top:6px">갤럭시 · 매일 아침 알림</h3>
+  <ol class="steps"><li>이 화면을 <b>크롬</b>이나 <b>삼성 인터넷</b>으로 열고, 위 "휴대폰에 앱으로 설치"대로 홈 화면에 추가해 두면 좋습니다.</li>
+  <li>아래 <b>이 휴대폰으로 알림 받기</b> → 알림 허용. 매일 07시 잠금화면에 고른 품목의 가격·전년비·평년비가 옵니다.</li>
+  <li>잠금화면에 내용이 안 보이면: 설정 → 잠금화면 → 알림 → <b>내용 표시</b>를 켭니다.</li></ol>
+  <div class="btns" style="margin:10px 0"><button class="btn primary" type="button" id="pushBtn">이 휴대폰으로 알림 받기</button><button class="btn" type="button" id="pushOff" hidden>알림 끄기</button></div>
+  <div id="pushMsg" class="eyebrow"></div>
+  <div id="pushCodeBox" hidden><p class="eyebrow" style="margin:8px 0 4px">관리자 연결이 안 된 기기입니다. 이 코드를 복사해 PC의 <b>관리자 메뉴 → 휴대폰 알림</b>에 붙여 넣으면 등록됩니다.</p>
+   <textarea id="pushCode" readonly rows="3" style="width:100%;box-sizing:border-box;font:12px/1.4 monospace;border:1px solid #e5e8eb;border-radius:12px;padding:10px;background:#f9fafb"></textarea>
+   <div class="btns"><button class="btn" type="button" id="pushCopy">코드 복사</button></div></div>
+  <h3 class="h3" style="margin-top:18px">아이폰 · 잠금화면 위젯</h3>
   <ol class="steps"><li>App Store에서 무료 앱 <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener"><b>Scriptable</b></a>을 설치합니다.</li>
-  <li>아래 <b>스크립트 복사</b> → Scriptable 열고 오른쪽 위 <b>+</b> → 붙여 넣기 → 위쪽 제목을 <b>과수 시세</b>로 바꾸고 Done.</li>
-  <li><b>잠금화면</b>을 길게 눌러 사용자화 → 잠금화면 → 시계 아래 칸 → <b>Scriptable</b> → 직사각형(3개 품목) 또는 원형(1개)을 넣습니다. 홈 화면도 길게 눌러 + → Scriptable로 같게 넣습니다.</li>
-  <li>넣은 위젯을 눌러 <b>Script</b>는 과수 시세, <b>Parameter</b>에는 아래 <b>위젯 설정값</b>을 붙여 넣습니다. 비워 두면 6개 품목이 나옵니다.</li></ol>
-  <div class="btns" style="margin:10px 0"><button class="btn primary" type="button" id="wgScript">스크립트 복사</button></div>
-  <label class="eyebrow" for="wgGrp">위젯에 띄울 묶음</label>
-  <div style="display:flex;gap:8px;margin:6px 0 8px"><select class="sel" id="wgGrp" style="flex:1"></select><button class="btn" type="button" id="wgParam">설정값 복사</button></div>
+  <li>아래 <b>스크립트 복사</b> → Scriptable 열고 오른쪽 위 <b>+</b> → 붙여 넣기 → 제목을 <b>과수 시세</b>로 바꾸고 Done.</li>
+  <li><b>잠금화면</b>을 길게 눌러 사용자화 → 잠금화면 → 시계 아래 칸 → <b>Scriptable</b> → 직사각형(3개 품목) 또는 원형(1개). 홈 화면도 길게 눌러 + → Scriptable.</li>
+  <li>넣은 위젯을 눌러 <b>Script</b>는 과수 시세, <b>Parameter</b>에는 <b>설정값 복사</b>한 값을 붙여 넣습니다.</li></ol>
+  <div class="btns" style="margin:10px 0"><button class="btn primary" type="button" id="wgScript">스크립트 복사</button><button class="btn" type="button" id="wgParam">설정값 복사</button></div>
   <input id="wgOut" readonly style="width:100%;box-sizing:border-box;border:1px solid #e5e8eb;border-radius:12px;padding:11px 12px;font:inherit;background:#f9fafb;color:inherit" aria-label="위젯 설정값">
-  <p class="foot">위젯은 3시간마다 새로 고치고, 숫자는 매일 아침·저녁 수집된 가락시장 자료입니다. 앞의 3개가 잠금화면에 나옵니다. 인터넷이 안 되면 마지막에 받은 숫자를 보여 줍니다.</p></div>
+  <p class="foot">알림과 위젯은 같은 요약 자료(매일 아침·저녁 수집한 가락시장 이번 주 평균)를 씁니다. 아이폰도 iOS 16.4 이상에서 홈 화면에 추가한 앱이면 알림을 받을 수 있습니다. 자료가 아직 없으면 위젯은 "예시", 알림은 "테스트"로 나옵니다.</p></div>
  <div class="card"><h3 class="h3">계산 방법</h3>
   <ul class="steps"><li><b>가격</b> 그날 정산된 모든 거래의 총 금액 ÷ 총 중량(원/kg). 주·월은 그 기간 합계로 다시 나눕니다.</li><li><b>거래량</b> 정산 기준 중량(톤). 공사 공식 반입량과 조금 다를 수 있습니다.</li><li><b>전년</b> 일별은 1년 전 앞뒤 3일의 하루 평균, 주별은 52주 전 같은 주, 월별은 작년 같은 달. 진행 중인 주·달은 같은 날 수만큼만 비교합니다.</li><li><b>평년</b> 지난 5년 같은 기간 중 가장 높은 해와 낮은 해를 뺀 3년 평균(5년이 안 되면 있는 해의 평균).</li><li><b>상자 환산</b> 사과 10kg, 배 15kg, 포도 2kg, 복숭아 4.5kg, 감귤 5kg, 단감 10kg.</li><li>수입 과일은 뺍니다.</li></ul></div>
  <a class="card adminlink" href="#admin"><span><b>관리자 메뉴</b><span class="eyebrow">API 인증키, 자료원 켜기·끄기, 수집 실행</span></span><span aria-hidden="true">›</span></a>
@@ -284,6 +295,11 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
  <div class="card"><div class="eyebrow">자료원</div><h3 class="h3">연결 상태와 켜기·끄기</h3><div id="adSources"></div>
   <div class="btns"><button class="btn primary" id="adSaveCfg" type="button" disabled>설정 저장</button><span class="eyebrow" id="adCfgMsg"></span></div></div>
  <div class="card"><div class="eyebrow">GitHub 비밀 보관함</div><h3 class="h3">인증키</h3><div id="adSecrets"></div></div>
+ <div class="card"><div class="eyebrow">휴대폰 알림</div><h3 class="h3">매일 아침 시세 알림</h3>
+  <p class="eyebrow" style="margin:0 0 8px">처음 한 번 <b>알림 준비</b>를 누르면 알림용 키가 만들어져 비밀 보관함에 들어갑니다. 그다음 각 휴대폰에서 <a href="#about">정보 → 잠금화면에 시세 띄우기</a>의 <b>알림 받기</b>를 누릅니다. 매일 07시에 보냅니다.</p>
+  <div id="adPush"><p class="eyebrow">연결하면 보입니다</p></div>
+  <label class="inp" style="margin-top:8px"><span>다른 휴대폰의 알림 코드 붙여넣기</span><textarea id="adPushCode" rows="2" placeholder="KREIPUSH1.…" style="font:inherit;border:1px solid #e5e8eb;border-radius:12px;padding:10px"></textarea></label>
+  <div class="btns"><button class="btn primary" id="adPushReady" type="button" disabled>알림 준비</button><button class="btn" id="adPushAdd" type="button" disabled>코드로 기기 추가</button><button class="btn" id="adPushTest" type="button" disabled>지금 알림 보내기</button></div></div>
  <div class="card"><div class="eyebrow">수집 실행</div><h3 class="h3">지금 받기</h3>
   <div class="btns"><button class="btn primary" data-run="all" type="button">가격+뉴스 지금 받기</button><button class="btn" data-run="price" type="button">가격만</button><button class="btn" data-run="news" type="button">뉴스만</button></div>
   <div class="two" style="align-items:end"><label class="inp"><span>지난 가격 자료 채우기 시작일</span><input type="date" id="adBackfill"></label><button class="btn" id="adBackfillGo" type="button">지난 자료 채우기</button></div>
@@ -703,9 +719,37 @@ $("dCopy").onclick=async()=>{const [h,r]=dRows();try{await navigator.clipboard.w
 /* ── 정보 화면 ── */
 function wgItems(g){return groupItems(g).map(k=>{const [id,v]=parseKey(k),f=fruitOf(id);return f?f[1]+(v?" "+vn(v):""):""}).filter(Boolean)}
 function renderWidgetCard(){const opts=[["fav","★ 즐겨찾기"],...st.groups.map((g,i)=>["g"+i,g.name]),["all","전체 품목"]];
- const cur=$("wgGrp").value||(st.fav.length?"fav":"all");$("wgGrp").innerHTML=opts.map(([k,t])=>`<option value="${k}"${k===cur?" selected":""}>${esc(t)}</option>`).join("");
- $("wgOut").value=$("wgGrp").value==="all"?"":wgItems($("wgGrp").value).join(", ");$("wgOut").placeholder="비워 두면 6개 품목 전체"}
-$("wgGrp").onchange=renderWidgetCard;
+ const cur=st.wg||$("wgGrp").value||(st.fav.length?"fav":"all");$("wgGrp").innerHTML=opts.map(([k,t])=>`<option value="${k}"${k===cur?" selected":""}>${esc(t)}</option>`).join("");
+ const it=$("wgGrp").value==="all"?[]:wgItems($("wgGrp").value);$("wgOut").value=it.join(", ");$("wgOut").placeholder="비워 두면 6개 품목 전체";
+ $("wgList").textContent=(it.length?it:FRUITS.map(f=>f[1])).join(" · ")+(it.length>3?" (잠금화면 위젯은 앞의 3개)":"");pushState()}
+$("wgGrp").onchange=()=>{st.wg=$("wgGrp").value;save();renderWidgetCard();if(localStorage.getItem("fd-push"))$("pushMsg").textContent="묶음을 바꿨습니다. 알림에도 적용하려면 '알림 받기'를 한 번 더 누르세요."};
+/* 웹 푸시 알림 */
+const b64url=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64url=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+function pushState(){const on=!!localStorage.getItem("fd-push");$("pushBtn").textContent=on?"알림 묶음 다시 저장":"이 휴대폰으로 알림 받기";$("pushOff").hidden=!on}
+async function pushSubscribe(){
+ const m=t=>$("pushMsg").textContent=t;
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return m(/iPhone|iPad/.test(navigator.userAgent)?"아이폰은 사파리 공유 → 홈 화면에 추가한 앱에서 열어야 알림을 받을 수 있습니다.":"이 브라우저는 알림을 지원하지 않습니다. 크롬이나 삼성 인터넷으로 열어 주세요.");
+ if(!location.hostname.endsWith("github.io"))return m("알림은 앱 주소(github.io)에서만 켤 수 있습니다.");
+ let vp=null;try{vp=(await (await fetch("config/sources.json",{cache:"no-cache"})).json()).push?.vapid_public}catch(e){}
+ if(!vp)return m("아직 알림 준비 전입니다. 관리자 메뉴 → 휴대폰 알림에서 '알림 준비'를 먼저 눌러 주세요.");
+ if(await Notification.requestPermission()!=="granted")return m("알림이 차단돼 있습니다. 휴대폰 설정 → 앱 → 브라우저(또는 과수 앱) → 알림을 켠 뒤 다시 눌러 주세요.");
+ m("등록하는 중…");
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(sub&&sub.options?.applicationServerKey&&b64url(new Uint8Array(sub.options.applicationServerKey))!==vp){await sub.unsubscribe();sub=null}
+ sub??=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64url(vp)});
+ const ua=navigator.userAgent,name=/SM-|Samsung/i.test(ua)?"갤럭시":/Android/.test(ua)?"안드로이드":/iPhone|iPad/.test(ua)?"아이폰":"PC";
+ const items=$("wgGrp").value==="all"?[]:wgItems($("wgGrp").value);
+ const code="KREIPUSH1."+b64url(new TextEncoder().encode(JSON.stringify({s:sub.toJSON(),items,name})));
+ localStorage.setItem("fd-push",code);pushState();
+ let saved=false;try{if(!window.FDAdmin)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="assets/admin.js";s.onload=ok;s.onerror=no;document.body.append(s)});saved=await window.FDAdmin.addPush(code)}catch(e){}
+ $("pushCodeBox").hidden=saved;$("pushCode").value=code;
+ m(saved?"등록했습니다. 내일 07시부터 잠금화면에 시세 알림이 옵니다. 관리자 메뉴의 '지금 알림 보내기'로 바로 시험할 수 있습니다.":"이 휴대폰의 알림은 켜졌습니다. 아래 코드를 관리자 메뉴에 붙여 넣으면 등록이 끝납니다.");
+}
+$("pushBtn").onclick=()=>pushSubscribe().catch(e=>{$("pushMsg").textContent="등록 실패: "+e.message});
+$("pushCopy").onclick=()=>copyText($("pushCode").value,"코드를 복사했습니다");
+$("pushOff").onclick=async()=>{try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}localStorage.removeItem("fd-push");pushState();$("pushCodeBox").hidden=true;$("pushMsg").textContent="이 휴대폰의 알림을 껐습니다. 관리자 메뉴의 기기 목록에서도 지워 주세요."};
+
 async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast("복사가 막혀 있습니다. 길게 눌러 직접 복사해 주세요")}}
 $("wgParam").onclick=()=>copyText($("wgOut").value,$("wgOut").value?"설정값을 복사했습니다":"빈 값: 6개 품목 전체가 나옵니다");
 let wgSrc=null;function loadWg(){if(wgSrc==null)fetch("widget/krei-widget.js",{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject()).then(t=>wgSrc=t).catch(()=>{})}
