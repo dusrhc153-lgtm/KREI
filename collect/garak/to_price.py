@@ -44,7 +44,7 @@ def unit_label(u):
     k = unit_kg(u)
     if k is None:
         return str(u or "").strip() or None
-    return f"{k:g}kg"
+    return f"{round(k, 1):g}kg"  # 10.01kg 같은 입력 오차는 10kg 로
 
 
 def grades():
